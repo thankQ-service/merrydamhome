@@ -1087,7 +1087,7 @@
                         </div>
                         <div>
                             <label class="block font-bold text-charcoal mb-1.5">연락처 *</label>
-                            <input type="tel" id="form-phone" required placeholder="예: 010-1234-5678" class="w-full px-4 py-3.5 rounded-2xl bg-cream border border-rose-light focus:outline-none focus:border-rose">
+                            <input type="tel" id="form-phone" required maxlength="15" inputmode="numeric" autocomplete="tel" placeholder="예: 010-1234-5678 (숫자만 입력해도 자동 하이픈)" oninput="applyPhoneHyphen(this)" class="w-full px-4 py-3.5 rounded-2xl bg-cream border border-rose-light focus:outline-none focus:border-rose">
                         </div>
                     </div>
 
@@ -1102,7 +1102,7 @@
                         </div>
                     </div>
 
-                    <div class="grid sm:grid-cols-3 gap-4">
+                    <div class="grid sm:grid-cols-2 gap-4">
                         <div>
                             <label class="block font-bold text-charcoal mb-1.5">희망 패키지 *</label>
                             <select id="form-package" class="w-full px-4 py-3.5 rounded-2xl bg-cream border border-rose-light font-bold text-charcoal focus:outline-none focus:border-rose">
@@ -1111,13 +1111,30 @@
                             </select>
                         </div>
                         <div>
-                            <label class="block font-bold text-charcoal mb-1.5">참여 희망 이벤트 / 짝꿍코드</label>
-                            <input type="text" id="form-promo" placeholder="예: 얼리버드 + 계약후기" class="w-full px-4 py-3.5 rounded-2xl bg-cream border border-rose-light focus:outline-none focus:border-rose">
-                        </div>
-                        <div>
                             <label class="block font-bold text-charcoal mb-1.5">열람용 비밀번호 설정 *</label>
                             <input type="password" id="form-password" required placeholder="숫자 4자리 등" class="w-full px-4 py-3.5 rounded-2xl bg-cream border border-rose-light focus:outline-none focus:border-rose">
                         </div>
+                    </div>
+
+                    <!-- 참여 희망 이벤트 : 원클릭 토글(중복 선택 가능) + 짝꿍코드 직접 입력 -->
+                    <div class="rounded-2xl bg-cream border border-rose-light p-4 sm:p-5 space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <label class="block font-bold text-charcoal">참여 희망 이벤트 <span class="text-charcoal/50 font-semibold">(선택 · 중복 가능)</span></label>
+                            <span id="form-promo-count" class="text-[11px] font-extrabold text-rose-dark bg-blush px-2.5 py-1 rounded-full whitespace-nowrap">0개 선택</span>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" data-promo-chip="얼리버드 1만원 할인" aria-pressed="false" onclick="togglePromoEvent(this)" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-rose-light bg-white text-charcoal text-[11px] sm:text-xs font-bold transition-all hover:border-rose hover:bg-blush/60 active:scale-95">
+                                <i class="fa-regular fa-circle-check text-rose"></i><span>얼리버드 1만원 할인</span>
+                            </button>
+                            <button type="button" data-promo-chip="후기 1만원 할인" aria-pressed="false" onclick="togglePromoEvent(this)" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-rose-light bg-white text-charcoal text-[11px] sm:text-xs font-bold transition-all hover:border-rose hover:bg-blush/60 active:scale-95">
+                                <i class="fa-regular fa-circle-check text-rose"></i><span>후기 1만원 할인</span>
+                            </button>
+                            <button type="button" data-promo-chip="짝꿍 1만원 할인" aria-pressed="false" onclick="togglePromoEvent(this)" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-rose-light bg-white text-charcoal text-[11px] sm:text-xs font-bold transition-all hover:border-rose hover:bg-blush/60 active:scale-95">
+                                <i class="fa-regular fa-circle-check text-rose"></i><span>짝꿍 1만원 할인</span>
+                            </button>
+                        </div>
+                        <input type="text" id="form-promo" readonly placeholder="위 버튼을 누르면 선택한 할인이 여기에 자동으로 정리됩니다." class="w-full px-4 py-3 rounded-xl bg-white border border-dashed border-rose-light font-bold text-rose-dark placeholder:text-charcoal/40 placeholder:font-medium focus:outline-none cursor-default">
+                        <input type="text" id="form-promo-extra" oninput="syncPromoField()" placeholder="짝꿍코드 또는 기타 할인 요청 (선택 · 예: 짝꿍코드 MERRY1234)" class="w-full px-4 py-3 rounded-xl bg-white border border-rose-light text-charcoal placeholder:text-charcoal/40 focus:outline-none focus:border-rose">
                     </div>
 
                     <div>
@@ -3868,6 +3885,103 @@
             return clean[0] + "*" + clean.slice(2);
         }
 
+        /* ==========================================
+           상담신청 폼: 연락처 자동 하이픈 + 이벤트 원클릭 선택
+        ========================================== */
+        function formatKrPhone(raw) {
+            let d = String(raw || '').replace(/\D/g, '');
+            if (!d) return '';
+            if (d.length > 12) d = d.slice(0, 12);
+            if (d.startsWith('02')) {
+                if (d.length <= 2) return d;
+                if (d.length <= 5) return `${d.slice(0, 2)}-${d.slice(2)}`;
+                if (d.length <= 9) return `${d.slice(0, 2)}-${d.slice(2, 5)}-${d.slice(5)}`;
+                return `${d.slice(0, 2)}-${d.slice(2, 6)}-${d.slice(6, 10)}`;
+            }
+            if (/^05\d{2}/.test(d) || /^(15|16|18)\d{2}/.test(d)) {
+                if (d.length <= 4) return d;
+                if (d.length <= 7) return `${d.slice(0, 4)}-${d.slice(4)}`;
+                if (d.length <= 11) return `${d.slice(0, 4)}-${d.slice(4, 7)}-${d.slice(7)}`;
+                return `${d.slice(0, 4)}-${d.slice(4, 8)}-${d.slice(8, 12)}`;
+            }
+            if (/^01\d/.test(d)) {
+                if (d.length <= 3) return d;
+                if (d.length <= 6) return `${d.slice(0, 3)}-${d.slice(3)}`;
+                if (d.length <= 10) return `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}`;
+                return `${d.slice(0, 3)}-${d.slice(3, 7)}-${d.slice(7, 11)}`;
+            }
+            if (d.length <= 3) return d;
+            if (d.length <= 6) return `${d.slice(0, 3)}-${d.slice(3)}`;
+            if (d.length <= 10) return `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}`;
+            return `${d.slice(0, 3)}-${d.slice(3, 7)}-${d.slice(7, 11)}`;
+        }
+        window.formatKrPhone = formatKrPhone;
+
+        function applyPhoneHyphen(el) {
+            if (!el) return;
+            const raw = el.value;
+            const caret = (typeof el.selectionStart === 'number') ? el.selectionStart : raw.length;
+            const digitsBefore = (raw.slice(0, caret).match(/\d/g) || []).length;
+            const formatted = formatKrPhone(raw);
+            if (formatted === raw) return;
+            el.value = formatted;
+            let pos = 0, seen = 0;
+            while (pos < formatted.length && seen < digitsBefore) {
+                if (/\d/.test(formatted.charAt(pos))) seen++;
+                pos++;
+            }
+            try { el.setSelectionRange(pos, pos); } catch (err) {}
+        }
+        window.applyPhoneHyphen = applyPhoneHyphen;
+
+        const PROMO_EVENT_OPTIONS = ['얼리버드 1만원 할인', '후기 1만원 할인', '짝꿍 1만원 할인'];
+        const selectedPromoEvents = new Set();
+
+        function syncPromoField() {
+            const promoEl = document.getElementById('form-promo');
+            const extraEl = document.getElementById('form-promo-extra');
+            const chips = PROMO_EVENT_OPTIONS.filter(o => selectedPromoEvents.has(o));
+            const extra = extraEl ? sanitizeInput(extraEl.value).trim() : '';
+            let value = chips.join(' + ');
+            if (extra) value = value ? `${value} / ${extra}` : extra;
+            if (promoEl) promoEl.value = value;
+
+            const countEl = document.getElementById('form-promo-count');
+            if (countEl) countEl.textContent = `${chips.length}개 선택`;
+
+            document.querySelectorAll('[data-promo-chip]').forEach(btn => {
+                const on = selectedPromoEvents.has(btn.getAttribute('data-promo-chip'));
+                btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+                ['bg-rose-dark', 'text-white', 'border-rose-dark', 'shadow-sm'].forEach(c => btn.classList.toggle(c, on));
+                ['bg-white', 'text-charcoal', 'border-rose-light'].forEach(c => btn.classList.toggle(c, !on));
+                const icon = btn.querySelector('i');
+                if (icon) {
+                    icon.classList.toggle('fa-solid', on);
+                    icon.classList.toggle('fa-regular', !on);
+                    icon.classList.toggle('text-white', on);
+                    icon.classList.toggle('text-rose', !on);
+                }
+            });
+        }
+        window.syncPromoField = syncPromoField;
+
+        function togglePromoEvent(btn) {
+            const key = btn && btn.getAttribute ? btn.getAttribute('data-promo-chip') : '';
+            if (!key) return;
+            if (selectedPromoEvents.has(key)) selectedPromoEvents.delete(key);
+            else selectedPromoEvents.add(key);
+            syncPromoField();
+        }
+        window.togglePromoEvent = togglePromoEvent;
+
+        function resetPromoSelection() {
+            selectedPromoEvents.clear();
+            const extraEl = document.getElementById('form-promo-extra');
+            if (extraEl) extraEl.value = '';
+            syncPromoField();
+        }
+        window.resetPromoSelection = resetPromoSelection;
+
         function handleConsultSubmit(e) {
             e.preventDefault();
             // 1. 스팸 봇 허니팟 검사
@@ -3906,6 +4020,7 @@
                 id: newId,
                 docId: docId,
                 isUserCreated: true,
+                isConsult: true,
                 createdAt: nowMs,
                 updatedAt: nowMs,
                 name: maskWriterName(name),
@@ -3940,6 +4055,7 @@
 
             showToast(`🎉 ${name}님, 상담 신청이 문의게시판 최상단에 비밀글로 등록되었습니다! (타인 열람 불가)`);
             e.target.reset();
+            resetPromoSelection();
             setTimeout(() => {
                 document.getElementById('qna-board').scrollIntoView({ behavior: 'smooth' });
             }, 400);
@@ -4125,6 +4241,9 @@
                 // 철저한 비밀글 권한 검사: 관리자(접지 않은 상태) 또는 현재 세션에서 비밀번호 인증한 작성자만 열람
                 const isAuthorized = isAdmin || sessionUnlockedIds.has(docKey);
                 const canView = isAdmin ? !adminCollapsedIds.has(docKey) : sessionUnlockedIds.has(docKey);
+                // 상담신청 글: 비인가 방문객에게는 예식장·예식일·패키지·원래 제목/내용을 숨기고 '접수됨'만 보여준다
+                const isConsultPost = post.isConsult === true || String(post.title || '').trim().startsWith('[상담신청]');
+                const maskConsultDetails = isConsultPost && !isAuthorized;
 
                 return `
                     <div class="transition-colors hover:bg-blush/20">
@@ -4135,11 +4254,13 @@
                             </div>
                             <div class="md:col-span-2 flex md:justify-center items-center gap-2">
                                 <span class="md:hidden text-xs font-extrabold text-charcoal/80">#${displayNo}</span>
-                                <span class="bg-beige text-charcoal text-[11px] font-bold px-2.5 py-1 rounded-lg truncate max-w-[160px]">${escapeHtml(post.pkg)}</span>
+                                ${maskConsultDetails
+                                    ? '<span class="bg-blush text-rose-dark text-[11px] font-bold px-2.5 py-1 rounded-lg truncate max-w-[160px]">상담신청</span>'
+                                    : `<span class="bg-beige text-charcoal text-[11px] font-bold px-2.5 py-1 rounded-lg truncate max-w-[160px]">${escapeHtml(post.pkg)}</span>`}
                             </div>
                             <div class="md:col-span-5 md:pl-4 flex items-center gap-2">
                                 <i class="fa-solid ${isAuthorized ? 'fa-lock-open text-emerald-600' : 'fa-lock text-rose-dark'} text-xs shrink-0"></i>
-                                <span class="text-sm font-bold text-charcoal hover:text-rose-dark transition-colors line-clamp-2 md:line-clamp-1">${escapeHtml(post.title)}</span>
+                                <span class="text-sm font-bold text-charcoal hover:text-rose-dark transition-colors line-clamp-2 md:line-clamp-1">${maskConsultDetails ? '🔒 비공개 상담 신청이 접수되었습니다.' : escapeHtml(post.title)}</span>
                                 ${post.reply && post.reply.trim() ? `<span class="text-[11px] text-rose-dark font-bold shrink-0">[1]</span>` : ''}
                             </div>
                             <div class="flex md:grid md:grid-cols-4 md:col-span-4 items-center justify-between text-xs text-charcoal/90 pt-1 md:pt-0">
