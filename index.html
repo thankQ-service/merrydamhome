@@ -4,6 +4,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>메리담(MARRYDAM) - 프리미엄 웨딩 축의대 대행 서비스</title>
+    <!-- 초기 로딩 속도: 외부 CDN·폰트·Firestore 연결을 미리 열어 둠 (화면/디자인 변화 없음) -->
+    <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="preconnect" href="https://fastly.jsdelivr.net" crossorigin>
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+    <link rel="preconnect" href="https://images.unsplash.com">
+    <link rel="preconnect" href="https://i.postimg.cc">
+    <link rel="dns-prefetch" href="https://merrydam.firebaseapp.com">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Font Awesome Icons -->
@@ -16,12 +26,14 @@
             src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/GmarketSansMedium.woff') format('woff');
             font-weight: 500;
             font-style: normal;
+            font-display: swap;
         }
         @font-face {
             font-family: 'GmarketSans';
             src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/GmarketSansBold.woff') format('woff');
             font-weight: 700;
             font-style: normal;
+            font-display: swap;
         }
 
         :root {
@@ -1341,7 +1353,7 @@
             <div class="overflow-y-auto flex-1">
                 <!-- 상단 이미지 영역 (원본 사진 비율 그대로 잘림 없이 자동 맞춤) -->
                 <div id="popup-img-wrap" class="relative w-full bg-cream overflow-hidden flex items-center justify-center">
-                    <img id="popup-display-img" src="https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=900&q=80" alt="메리담 공지 팝업" class="w-full h-auto max-h-[420px] object-contain block" onerror="this.src='https://placehold.co/600x360/F6EFEA/B86B6D?text=MARRYDAM+EVENT'">
+                    <img id="popup-display-img" src="https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=900&q=80" alt="메리담 공지 팝업" fetchpriority="high" class="w-full h-auto max-h-[420px] object-contain block" onerror="this.src='https://placehold.co/600x360/F6EFEA/B86B6D?text=MARRYDAM+EVENT'">
                     <span id="popup-display-badge" class="absolute top-3.5 left-3.5 bg-gradient-to-r from-rose-dark to-champagne text-white text-[11px] font-bold px-3.5 py-1 rounded-full shadow-md">
                         SPECIAL NOTICE
                     </span>
@@ -1635,13 +1647,77 @@
 
         let currentUser = null;
 
-        async function initFirebaseSync() {
-            try {
-                const cred = await signInAnonymously(auth);
-                currentUser = cred.user;
-            } catch (err) {
-                console.warn("Firebase Auth notice:", err);
+        /* ==========================================================
+           공통: 클라우드 저장 실패를 '조용히' 넘기지 않고 알린다
+           ========================================================== */
+        function cloudErrorHint(err) {
+            const raw = String((err && (err.code || err.name)) || '') + ' ' + String((err && err.message) || '');
+            if (/invalid-argument|exceeds|too large|maximum|value_too_large|longer than/i.test(raw)) {
+                return '사진 용량이 커서 저장이 거부되었습니다. 사진을 조금 작게 다시 올려주세요.';
             }
+            if (/permission|PERMISSION_DENIED|unauthenticated|unauthorized/i.test(raw)) {
+                return 'Firestore 쓰기 권한이 거부되었습니다.';
+            }
+            if (/unavailable|offline|network|timeout|failed to fetch/i.test(raw)) {
+                return '네트워크가 불안정합니다. 연결을 확인한 뒤 다시 저장해 주세요.';
+            }
+            return '서버 저장에 실패했습니다. 잠시 후 다시 시도해 주세요.';
+        }
+
+        const _lastCloudErrorToast = {};
+        window.reportCloudSaveError = function(what, err) {
+            console.error('[cloud save failed] ' + what, err);
+            const now = Date.now();
+            if (_lastCloudErrorToast[what] && now - _lastCloudErrorToast[what] < 8000) return;
+            _lastCloudErrorToast[what] = now;
+            try {
+                if (window.showToast) window.showToast('⚠️ ' + what + ' 저장이 서버에 반영되지 않았습니다 — ' + cloudErrorHint(err));
+            } catch (e) {}
+        };
+
+        // 고해상도 data URL을 지정 용량 이하로 강제 축소 (1MB 문서 제한 대비 최후 수단)
+        function shrinkDataUrl(dataUrl, maxChars) {
+            return new Promise((resolve) => {
+                try {
+                    const img = new Image();
+                    img.onload = () => {
+                        const baseW = img.naturalWidth || 900;
+                        const baseH = img.naturalHeight || 900;
+                        for (let scale = 1; scale >= 0.28; scale *= 0.75) {
+                            const tw = Math.max(1, Math.round(baseW * scale));
+                            const th = Math.max(1, Math.round(baseH * scale));
+                            const canvas = document.createElement('canvas');
+                            canvas.width = tw;
+                            canvas.height = th;
+                            const ctx = canvas.getContext('2d');
+                            ctx.fillStyle = '#FDFBF9';
+                            ctx.fillRect(0, 0, tw, th);
+                            ctx.drawImage(img, 0, 0, tw, th);
+                            const qualities = [0.8, 0.65, 0.5, 0.4];
+                            for (let i = 0; i < qualities.length; i++) {
+                                const out = canvas.toDataURL('image/jpeg', qualities[i]);
+                                if (out.length <= maxChars) {
+                                    resolve(out);
+                                    return;
+                                }
+                            }
+                        }
+                        resolve(null);
+                    };
+                    img.onerror = () => resolve(null);
+                    img.src = dataUrl;
+                } catch (e) {
+                    resolve(null);
+                }
+            });
+        }
+
+        function initFirebaseSync() {
+            // 익명 로그인은 백그라운드로만 진행한다.
+            // (Firestore 규칙이 공개 읽기/쓰기라 인증을 기다릴 필요가 없고, 기다리면 실시간 구독이 그만큼 늦어진다)
+            signInAnonymously(auth).then((cred) => { currentUser = cred.user; }).catch((err) => {
+                console.warn("Firebase Auth notice:", err);
+            });
 
             // 1. 실시간 문의게시판 클라우드 동기화 (비밀글 잠금 상태 절대 공유 안 됨, 최신 수정 기준 병합)
             const qnaColRef = collection(db, 'artifacts', appId, 'public', 'data', 'qnaPosts');
@@ -1709,7 +1785,7 @@
                 console.warn("Firestore QnA Sync Notice:", error);
             });
 
-            // 2. 실시간 고객 후기 클라우드 동기화
+            // 2. 실시간 고객 후기 클라우드 동기화 (후기 1건 = 문서 1건 → 용량 제한 없음)
             const revColRef = collection(db, 'artifacts', appId, 'public', 'data', 'reviewsList');
             onSnapshot(revColRef, (snapshot) => {
                 let changed = false;
@@ -1717,33 +1793,60 @@
 
                 snapshot.docChanges().forEach((change) => {
                     const data = change.doc.data();
-                    if (!data || typeof data.id === 'undefined') return;
-                    const revKey = String(data.id);
+                    if (!data) return;
+                    const revKey = String((typeof data.id !== 'undefined' && data.id !== null) ? data.id : change.doc.id);
                     if (deletedRevSet.has(revKey)) return;
 
-                    const idx = window.reviewsList.findIndex(r => String(r.id) === revKey);
+                    const list = window.reviewsList || [];
+                    const idx = list.findIndex(r => String(r.id) === revKey);
 
                     if (change.type === 'removed') {
                         if (idx > -1) {
-                            window.reviewsList.splice(idx, 1);
+                            list.splice(idx, 1);
+                            changed = true;
+                        }
+                    } else if (idx > -1) {
+                        const existing = list[idx];
+                        if (!existing.updatedAt || (data.updatedAt && data.updatedAt >= existing.updatedAt)) {
+                            list[idx] = { ...existing, ...data };
                             changed = true;
                         }
                     } else {
-                        if (idx > -1) {
-                            const existing = window.reviewsList[idx];
-                            if (!existing.updatedAt || (data.updatedAt && data.updatedAt >= existing.updatedAt)) {
-                                window.reviewsList[idx] = data;
-                                changed = true;
-                            }
-                        } else {
-                            window.reviewsList.unshift(data);
-                            changed = true;
-                        }
+                        list.unshift(data);
+                        changed = true;
                     }
                 });
                 if (changed) {
                     if (window.saveReviewsToLocal) window.saveReviewsToLocal();
-                    window.renderReviews();
+                    if (!(window.isReviewEditing && window.isReviewEditing())) window.renderReviews();
+                }
+
+                // 이 기기 로컬에만 남아 있던 후기(수정본·직접 작성본)를 1회 클라우드로 백필
+                if (!window.__reviewsBackfillDone && snapshot.metadata && !snapshot.metadata.fromCache) {
+                    window.__reviewsBackfillDone = true;
+                    try {
+                        const cloudById = new Map();
+                        snapshot.forEach((d) => {
+                            const dd = d.data() || {};
+                            if (dd.id !== undefined && dd.id !== null) cloudById.set(String(dd.id), dd);
+                        });
+                        (window.reviewsList || []).forEach((r) => {
+                            if (!r || r.id === undefined || r.id === null) return;
+                            const key = String(r.id);
+                            if (deletedRevSet.has(key)) return;
+                            const cloud = cloudById.get(key);
+                            if (!cloud) {
+                                // updatedAt이 있는 항목 = 사용자가 직접 작성·수정한 후기 (기본 mock 후기 제외)
+                                if (r.updatedAt && window.syncReviewToCloud) {
+                                    window.syncReviewToCloud(r).catch((err) => window.reportCloudSaveError('고객 후기 백필', err));
+                                }
+                            } else if (r.updatedAt && (!cloud.updatedAt || r.updatedAt > cloud.updatedAt) && window.syncReviewToCloud) {
+                                window.syncReviewToCloud(r).catch((err) => window.reportCloudSaveError('고객 후기 백필', err));
+                            }
+                        });
+                    } catch (e) {
+                        console.warn("Local reviews backfill skipped:", e);
+                    }
                 }
             }, (error) => {
                 console.warn("Firestore Reviews Sync Notice:", error);
@@ -1771,129 +1874,310 @@
                 console.warn("Firestore Security Sync Notice:", error);
             });
 
-            // 4. 홈페이지 메인 공지 팝업 설정 실시간 클라우드 동기화
+            // 4. 홈페이지 메인 공지 팝업 설정 실시간 클라우드 동기화 (문서 1건 → 항상 클라우드가 기준)
             const popupDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'siteConfig', 'mainPopup');
             onSnapshot(popupDocRef, (docSnap) => {
                 if (docSnap.exists()) {
-                    const data = docSnap.data();
-                    if (data) {
-                        let localSaved = null;
-                        try {
-                            const raw = localStorage.getItem('merrydam_popup_config_v1');
-                            if (raw) localSaved = JSON.parse(raw);
-                        } catch (e) {}
-
-                        if (!localSaved || (data.updatedAt && (!localSaved.updatedAt || data.updatedAt >= localSaved.updatedAt))) {
-                            window.popupConfig = { ...window.popupConfig, ...data };
-                            try {
-                                localStorage.setItem('merrydam_popup_config_v1', JSON.stringify(window.popupConfig));
-                            } catch (e) {}
-                            if (window.applyPopupConfigToDOM) window.applyPopupConfigToDOM();
-                        }
+                    const data = docSnap.data() || {};
+                    window.popupConfig = { ...(window.popupConfig || {}), ...data };
+                    try {
+                        localStorage.setItem('merrydam_popup_config_v1', JSON.stringify(window.popupConfig));
+                    } catch (e) {}
+                    if (window.applyPopupConfigToDOM) window.applyPopupConfigToDOM();
+                    if (data.enabled === false) {
+                        const popupEl = document.getElementById('site-notice-popup');
+                        if (popupEl) popupEl.classList.add('hidden');
                     }
+                    if (!window.__popupBackfillChecked && docSnap.metadata && !docSnap.metadata.fromCache) {
+                        window.__popupBackfillChecked = true;
+                        backfillPopupToCloud(data);
+                    }
+                } else if (!window.__popupBackfillChecked && docSnap.metadata && !docSnap.metadata.fromCache) {
+                    // 클라우드에 팝업 설정이 아예 없는 경우 (예전 권한 오류 시절 로컬에만 저장된 설정 복구)
+                    window.__popupBackfillChecked = true;
+                    backfillPopupToCloud(null);
                 }
             }, (error) => {
                 console.warn("Firestore Popup Sync Notice:", error);
             });
 
-            // 5. 서비스 카드 커스텀 이미지/문구 실시간 클라우드 동기화
-            const serviceDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'siteConfig', 'serviceCards');
-            onSnapshot(serviceDocRef, (docSnap) => {
-                if (docSnap.exists()) {
-                    const data = docSnap.data();
-                    if (data && Array.isArray(data.items) && data.items.length > 0) {
-                        let localMeta = null;
-                        try {
-                            const raw = localStorage.getItem('merrydam_service_cards_v1');
-                            if (raw) localMeta = JSON.parse(raw);
-                        } catch (e) {}
+            // 5. 서비스 카드: 카드 1장 = 문서 1개로 분리 저장 (6장을 한 문서에 넣어 1MB를 넘기던 문제 해결)
+            const cardsColRef = collection(db, 'artifacts', appId, 'public', 'data', 'serviceCards');
+            const cardsMetaRef = doc(db, 'artifacts', appId, 'public', 'data', 'siteConfig', 'serviceCards');
+            let cloudCards = {};
+            let cloudCardOrder = null;
+            let cloudCardsMetaUpdatedAt = 0;
 
-                        if (!localMeta || (data.updatedAt && (!localMeta.updatedAt || data.updatedAt >= localMeta.updatedAt))) {
-                            window.applyServiceCardsFromCloud(data.items, data.updatedAt || Date.now());
-                        }
-                    }
+            function applyCloudCardsIfPossible() {
+                const ids = (Array.isArray(cloudCardOrder) && cloudCardOrder.length)
+                    ? cloudCardOrder.filter((id) => cloudCards[id])
+                    : Object.keys(cloudCards).sort((a, b) => (Number(cloudCards[a] && cloudCards[a].order) || 0) - (Number(cloudCards[b] && cloudCards[b].order) || 0));
+                if (!ids.length) return false;
+                const items = ids.map((id) => {
+                    const c = cloudCards[id] || {};
+                    return {
+                        id: id,
+                        badge: c.badge || '',
+                        title: c.title || '',
+                        desc: c.desc || '',
+                        img: c.img || '',
+                        fit: c.fit || 'original'
+                    };
+                });
+                // 관리자가 카드 편집 중이면 타이핑 내용을 지우지 않도록 클라우드 반영을 잠시 건너뛴다
+                // (편집 저장 시 이 기기 값이 클라우드로 올라가므로, 저장 후 스냅샷과 자연히 일치한다)
+                if (window.isServiceEditing && window.isServiceEditing()) {
+                    return true;
                 }
+                window.applyServiceCardsFromCloud(items, cloudCardsMetaUpdatedAt || Date.now());
+                return true;
+            }
+
+            onSnapshot(cardsColRef, (snapshot) => {
+                snapshot.docChanges().forEach((change) => {
+                    if (change.type === 'removed') {
+                        delete cloudCards[change.doc.id];
+                    } else {
+                        cloudCards[change.doc.id] = change.doc.data() || {};
+                    }
+                });
+                applyCloudCardsIfPossible();
+                if (snapshot.metadata && !snapshot.metadata.fromCache) scheduleServiceCardsBackfill();
             }, (error) => {
                 console.warn("Firestore Service Cards Sync Notice:", error);
             });
 
-            // 6. 메리담 축의대 현장 기록(fieldRecords) 실시간 클라우드 동기화
+            onSnapshot(cardsMetaRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    const d = docSnap.data() || {};
+                    if (Array.isArray(d.order)) cloudCardOrder = d.order;
+                    if (d.updatedAt) cloudCardsMetaUpdatedAt = Number(d.updatedAt) || 0;
+                    // 예전 형식(items 배열 1문서)으로 저장된 데이터가 있으면 1회 카드별 문서로 자동 이전
+                    if (Array.isArray(d.items) && d.items.length > 0 && Object.keys(cloudCards).length === 0) {
+                        const migrated = d.items.map((c, i) => ({ ...c, id: c.id || ('sc_' + i) }));
+                        window.applyServiceCardsFromCloud(migrated, cloudCardsMetaUpdatedAt || Date.now());
+                        if (window.syncServiceCardsToCloud) {
+                            window.syncServiceCardsToCloud(migrated, cloudCardsMetaUpdatedAt || Date.now())
+                                .catch((err) => window.reportCloudSaveError('서비스 카드 이전', err));
+                        }
+                    }
+                    applyCloudCardsIfPossible();
+                }
+                if (docSnap.metadata && !docSnap.metadata.fromCache) scheduleServiceCardsBackfill();
+            }, (error) => {
+                console.warn("Firestore Service Cards Meta Sync Notice:", error);
+            });
+
+            // 6. 메리담 축의대 현장 기록(fieldRecords) 실시간 클라우드 동기화 (기록 1건 = 문서 1건)
             const fieldColRef = collection(db, 'artifacts', appId, 'public', 'data', 'fieldRecords');
             onSnapshot(fieldColRef, (snapshot) => {
                 let changed = false;
                 const deletedFieldSet = window.getDeletedFieldLogIds ? window.getDeletedFieldLogIds() : new Set();
+                const list = window.fieldLogs || [];
 
                 snapshot.docChanges().forEach((change) => {
                     const data = change.doc.data();
-                    if (!data || !data.id) return;
-                    const key = String(data.id);
+                    if (!data) return;
+                    const key = String((typeof data.id !== 'undefined' && data.id !== null) ? data.id : change.doc.id);
                     if (deletedFieldSet.has(key)) return;
 
-                    const idx = window.fieldLogs.findIndex(item => String(item.id) === key);
+                    const idx = list.findIndex(item => String(item.id) === key);
                     if (change.type === 'removed') {
                         if (idx > -1) {
-                            window.fieldLogs.splice(idx, 1);
+                            list.splice(idx, 1);
+                            changed = true;
+                        }
+                    } else if (idx > -1) {
+                        const existing = list[idx];
+                        if (!existing.updatedAt || (data.updatedAt && data.updatedAt >= existing.updatedAt)) {
+                            list[idx] = { ...existing, ...data };
                             changed = true;
                         }
                     } else {
-                        if (idx > -1) {
-                            const existing = window.fieldLogs[idx];
-                            if (!existing.updatedAt || (data.updatedAt && data.updatedAt >= existing.updatedAt)) {
-                                window.fieldLogs[idx] = data;
-                                changed = true;
-                            }
-                        } else {
-                            window.fieldLogs.unshift(data);
-                            changed = true;
-                        }
+                        list.unshift(data);
+                        changed = true;
                     }
                 });
 
                 if (changed) {
-                    window.fieldLogs.sort((a, b) => (b.orderTime || 0) - (a.orderTime || 0));
+                    list.sort((a, b) => (b.orderTime || 0) - (a.orderTime || 0));
                     if (window.saveFieldLogsToLocal) window.saveFieldLogsToLocal();
                     if (window.renderFieldLogs) window.renderFieldLogs();
+                }
+
+                // 이 기기 로컬에만 남아 있던 현장 기록(직접 등록·수정본)을 1회 클라우드로 백필
+                if (!window.__fieldBackfillDone && snapshot.metadata && !snapshot.metadata.fromCache) {
+                    window.__fieldBackfillDone = true;
+                    try {
+                        const cloudById = new Map();
+                        snapshot.forEach((d) => {
+                            const dd = d.data() || {};
+                            if (dd.id !== undefined && dd.id !== null) cloudById.set(String(dd.id), dd);
+                        });
+                        (window.fieldLogs || []).forEach((item) => {
+                            if (!item || item.id === undefined || item.id === null) return;
+                            const key = String(item.id);
+                            if (deletedFieldSet.has(key)) return;
+                            const at = Number(item.updatedAt) || 0;
+                            if (at <= 1000) return; // 기본 mock 기록(updatedAt 1)은 올리지 않음
+                            const cloud = cloudById.get(key);
+                            if (!cloud || !cloud.updatedAt || at > Number(cloud.updatedAt)) {
+                                if (window.syncFieldLogToCloud) {
+                                    window.syncFieldLogToCloud(item).catch((err) => window.reportCloudSaveError('현장 기록 백필', err));
+                                }
+                            }
+                        });
+                    } catch (e) {
+                        console.warn("Local field records backfill skipped:", e);
+                    }
                 }
             }, (error) => {
                 console.warn("Firestore Field Records Sync Notice:", error);
             });
         }
 
-        // 글로벌 클라우드 저장/삭제 헬퍼 등록
-        window.syncFieldLogToCloud = async function(item) {
+        /* ==========================================================
+           로컬에만 남아 있던 관리자 편집본을 클라우드로 안전하게 복구
+           ========================================================== */
+        function backfillPopupToCloud(cloudData) {
             try {
-                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'fieldRecords', String(item.id));
-                await setDoc(docRef, item);
+                const raw = localStorage.getItem('merrydam_popup_config_v1');
+                if (!raw) return;
+                const local = JSON.parse(raw);
+                if (!local || typeof local !== 'object') return;
+                const localAt = Number(local.updatedAt) || 0;
+                if (!localAt) return; // 기본값(저장 이력 없음)은 올리지 않음
+                const cloudAt = cloudData ? (Number(cloudData.updatedAt) || 0) : 0;
+                if (!cloudData || localAt > cloudAt) {
+                    if (window.syncPopupConfigToCloud) {
+                        window.syncPopupConfigToCloud(local).catch((err) => window.reportCloudSaveError('메인 팝업 백필', err));
+                    }
+                }
             } catch (e) {
-                console.warn("Cloud field record save skipped:", e);
+                console.warn("Popup backfill skipped:", e);
             }
+        }
+
+        let serviceBackfillTimer = null;
+        function scheduleServiceCardsBackfill() {
+            if (serviceBackfillTimer) return;
+            serviceBackfillTimer = setTimeout(() => {
+                backfillServiceCardsToCloud();
+            }, 3000);
+        }
+
+        function backfillServiceCardsToCloud() {
+            if (window.__serviceCardsBackfillDone) return;
+            window.__serviceCardsBackfillDone = true;
+            try {
+                const raw = localStorage.getItem('merrydam_service_cards_v1');
+                if (!raw) return;
+                const local = JSON.parse(raw);
+                if (!local || !Array.isArray(local.items) || local.items.length === 0) return;
+
+                const defaults = (window.__merrydamDefaultServices || []);
+                const slim = (arr) => JSON.stringify(arr.map((d) => ({
+                    badge: d.badge || '', title: d.title || '', desc: d.desc || '', img: d.img || ''
+                })));
+                const differsFromDefaults = slim(local.items) !== slim(defaults);
+                if (!differsFromDefaults) return; // 한 번도 수정하지 않은 기본 카드는 올리지 않음
+
+                const localAt = Number(local.updatedAt) || 0;
+                let cloudHasCards = false;
+                try {
+                    // 이미 클라우드 카드가 있으면 스냅샷 기준 시각과 비교
+                    cloudHasCards = Boolean(window.__cloudServiceCardsAt);
+                } catch (e) {}
+                const cloudAt = Number(window.__cloudServiceCardsAt) || 0;
+                if (!cloudHasCards || (localAt && localAt > cloudAt)) {
+                    if (window.syncServiceCardsToCloud) {
+                        window.syncServiceCardsToCloud(local.items, localAt || Date.now())
+                            .catch((err) => window.reportCloudSaveError('서비스 카드 백필', err));
+                    }
+                }
+            } catch (e) {
+                console.warn("Service cards backfill skipped:", e);
+            }
+        }
+
+        /* ==========================================================
+           글로벌 클라우드 저장/삭제 헬퍼 (실패 시 reject → 화면에 안내)
+           ========================================================== */
+        window.syncFieldLogToCloud = async function(item) {
+            const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'fieldRecords', String(item.id));
+            let payload = { ...item };
+            try {
+                await setDoc(docRef, payload);
+            } catch (err) {
+                if (typeof payload.img === 'string' && payload.img.indexOf('data:image') === 0) {
+                    const smaller = await shrinkDataUrl(payload.img, 200000);
+                    if (smaller && smaller !== payload.img) {
+                        payload.img = smaller;
+                        await setDoc(docRef, payload);
+                        return true;
+                    }
+                }
+                throw err;
+            }
+            return true;
         };
 
         window.deleteFieldLogFromCloud = async function(id) {
-            try {
-                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'fieldRecords', String(id));
-                await deleteDoc(docRef);
-            } catch (e) {
-                console.warn("Cloud field record delete skipped:", e);
-            }
+            const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'fieldRecords', String(id));
+            await deleteDoc(docRef);
+            return true;
         };
 
         window.syncServiceCardsToCloud = async function(items, updatedAt) {
+            const list = Array.isArray(items) ? items : [];
+            const order = [];
+            const lastSynced = window.__lastSyncedCards || {};
+            const nextSynced = {};
             try {
-                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'siteConfig', 'serviceCards');
-                await setDoc(docRef, { items, updatedAt }, { merge: true });
-            } catch (e) {
-                console.warn("Cloud service cards save skipped:", e);
+                for (let idx = 0; idx < list.length; idx++) {
+                    const item = list[idx] || {};
+                    const cardId = item.id || ('sc_' + idx);
+                    order.push(cardId);
+                    const signature = window.__cardSyncSignature
+                        ? window.__cardSyncSignature(item, idx)
+                        : JSON.stringify(item);
+                    nextSynced[cardId] = signature;
+                    if (lastSynced[cardId] === signature) continue; // 바뀌지 않은 카드는 다시 쓰지 않음
+                    const payload = JSON.parse(signature);
+                    payload.updatedAt = updatedAt;
+                    const cardRef = doc(db, 'artifacts', appId, 'public', 'data', 'serviceCards', cardId);
+                    try {
+                        await setDoc(cardRef, payload);
+                    } catch (err) {
+                        if (typeof payload.img === 'string' && payload.img.indexOf('data:image') === 0) {
+                            const smaller = await shrinkDataUrl(payload.img, 160000);
+                            if (smaller && smaller !== payload.img) {
+                                payload.img = smaller;
+                                await setDoc(cardRef, payload);
+                                nextSynced[cardId] = JSON.stringify({
+                                    id: payload.id, order: payload.order, badge: payload.badge,
+                                    title: payload.title, desc: payload.desc, img: payload.img, fit: payload.fit
+                                });
+                                continue;
+                            }
+                        }
+                        throw err;
+                    }
+                }
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'siteConfig', 'serviceCards'),
+                    { v: 2, order: order, updatedAt: updatedAt, cardCount: order.length }, { merge: true });
+            } catch (err) {
+                window.__lastSyncedCards = {}; // 실패 시 다음 저장에서 전체를 다시 올린다
+                throw err;
             }
+            window.__lastSyncedCards = nextSynced;
+            window.__cloudServiceCardsAt = Number(updatedAt) || Date.now();
+            return true;
         };
 
         window.syncPopupConfigToCloud = async function(cfg) {
-            try {
-                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'siteConfig', 'mainPopup');
-                await setDoc(docRef, cfg, { merge: true });
-            } catch (e) {
-                console.warn("Cloud popup config save skipped:", e);
-            }
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'siteConfig', 'mainPopup'), cfg, { merge: true });
+            return true;
         };
 
         window.syncSecurityLogToCloud = async function(logItem) {
@@ -1927,21 +2211,15 @@
         };
 
         window.syncReviewToCloud = async function(review) {
-            try {
-                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'reviewsList', String(review.id));
-                await setDoc(docRef, review);
-            } catch (e) {
-                console.warn("Cloud review save skipped:", e);
-            }
+            const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'reviewsList', String(review.id));
+            await setDoc(docRef, review);
+            return true;
         };
 
         window.deleteReviewFromCloud = async function(reviewId) {
-            try {
-                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'reviewsList', String(reviewId));
-                await deleteDoc(docRef);
-            } catch (e) {
-                console.warn("Cloud review delete skipped:", e);
-            }
+            const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'reviewsList', String(reviewId));
+            await deleteDoc(docRef);
+            return true;
         };
 
         initFirebaseSync();
@@ -2334,47 +2612,58 @@
         };
 
         // 공통 스마트 이미지 최적화 함수 (원본 사진 비율 100% 보존 + 잘림/왜곡 없이 고선명 자동 리사이징)
-        function optimizeUploadedImage(file, maxW, maxH, onDone) {
+        // maxChars: 저장 목표 용량(문자 수). 파이어베이스 문서 1MB 제한·브라우저 저장공간을 넘지 않도록 자동 압축한다.
+        function optimizeUploadedImage(file, maxW, maxH, onDone, maxChars) {
+            const limit = Number(maxChars) || 200000;
             const reader = new FileReader();
             reader.onload = function(e) {
                 const img = new Image();
                 img.onload = function() {
                     const origW = img.naturalWidth || img.width;
                     const origH = img.naturalHeight || img.height;
-                    let targetW = origW;
-                    let targetH = origH;
 
                     // 원본 가로/세로 비율을 정확히 유지하며 최대 해상도 내로 비례 축소 (작은 사진은 확대하지 않고 원본 유지)
                     const ratio = Math.min(maxW / origW, maxH / origH, 1);
-                    targetW = Math.max(1, Math.round(origW * ratio));
-                    targetH = Math.max(1, Math.round(origH * ratio));
-
-                    const canvas = document.createElement('canvas');
-                    canvas.width = targetW;
-                    canvas.height = targetH;
-                    const ctx = canvas.getContext('2d');
-                    ctx.imageSmoothingEnabled = true;
-                    ctx.imageSmoothingQuality = 'high';
-
+                    const baseW = Math.max(1, Math.round(origW * ratio));
+                    const baseH = Math.max(1, Math.round(origH * ratio));
                     const isPngOrTransparent = file.type === 'image/png' || file.type === 'image/webp';
-                    if (!isPngOrTransparent) {
-                        ctx.fillStyle = '#FDFBF9';
-                        ctx.fillRect(0, 0, targetW, targetH);
-                    }
-                    ctx.drawImage(img, 0, 0, targetW, targetH);
 
-                    // 용량 제한(파이어베이스 1MB 및 로컬 저장소 안전 기준) 내 최고 화질 자동 선택
-                    let dataUrl = canvas.toDataURL(isPngOrTransparent ? 'image/png' : 'image/jpeg', 0.88);
-                    if (dataUrl.length > 420000) {
-                        ctx.fillStyle = '#FDFBF9';
-                        ctx.fillRect(0, 0, targetW, targetH);
-                        ctx.drawImage(img, 0, 0, targetW, targetH);
-                        dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+                    function encode(tw, th, type, quality) {
+                        const canvas = document.createElement('canvas');
+                        canvas.width = tw;
+                        canvas.height = th;
+                        const ctx = canvas.getContext('2d');
+                        ctx.imageSmoothingEnabled = true;
+                        ctx.imageSmoothingQuality = 'high';
+                        if (type === 'image/jpeg') {
+                            ctx.fillStyle = '#FDFBF9';
+                            ctx.fillRect(0, 0, tw, th);
+                        }
+                        ctx.drawImage(img, 0, 0, tw, th);
+                        return canvas.toDataURL(type, quality);
                     }
-                    if (dataUrl.length > 420000) {
-                        dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+
+                    // 1차: 원본 비율·크기 그대로 최고 화질
+                    let outW = baseW;
+                    let outH = baseH;
+                    let dataUrl = encode(baseW, baseH, isPngOrTransparent ? 'image/png' : 'image/jpeg', 0.88);
+                    if (dataUrl.length > limit) {
+                        // 2차: 화질을 단계적으로 낮춤
+                        const qualities = [0.8, 0.72, 0.64, 0.56, 0.48];
+                        for (let i = 0; i < qualities.length; i++) {
+                            dataUrl = encode(baseW, baseH, 'image/jpeg', qualities[i]);
+                            if (dataUrl.length <= limit) break;
+                        }
                     }
-                    onDone(dataUrl, targetW, targetH);
+                    // 3차: 그래도 크면 해상도를 줄여가며 목표 용량 이하로 맞춤
+                    let scale = 0.85;
+                    while (dataUrl.length > limit && scale >= 0.35) {
+                        outW = Math.max(1, Math.round(baseW * scale));
+                        outH = Math.max(1, Math.round(baseH * scale));
+                        dataUrl = encode(outW, outH, 'image/jpeg', 0.7);
+                        scale *= 0.8;
+                    }
+                    onDone(dataUrl, outW, outH);
                 };
                 img.src = e.target.result;
             };
@@ -2445,7 +2734,8 @@
         window.applyPopupConfigToDOM = applyPopupConfigToDOM;
 
         function checkAndShowSitePopup() {
-            window.popupConfig = loadSavedPopupConfig();
+            // 이미 클라우드에서 받아온 설정이 있으면 그대로 쓰고, 없을 때만 로컬에서 읽는다
+            if (!window.popupConfig) window.popupConfig = loadSavedPopupConfig();
             applyPopupConfigToDOM();
             if (!window.popupConfig.enabled) return;
 
@@ -2458,6 +2748,7 @@
 
             document.getElementById('site-notice-popup').classList.remove('hidden');
         }
+        window.checkAndShowSitePopup = checkAndShowSitePopup;
 
         function closeSitePopup(hideForOneDay) {
             if (hideForOneDay) {
@@ -2587,7 +2878,11 @@
             }
 
             applyPopupConfigToDOM();
-            if (window.syncPopupConfigToCloud) window.syncPopupConfigToCloud(updated);
+            if (window.syncPopupConfigToCloud) {
+                window.syncPopupConfigToCloud(updated).catch(function (err) {
+                    if (window.reportCloudSaveError) window.reportCloudSaveError('메인 팝업', err);
+                });
+            }
 
             // 관리자가 새로 저장했을 때는 즉시 확인할 수 있도록 하루 숨김 해제 후 노출
             try { localStorage.removeItem(POPUP_HIDE_STORAGE_KEY); } catch (err) {}
@@ -2659,6 +2954,8 @@
             }
         ];
 
+        window.__merrydamDefaultServices = defaultServices;
+
         function loadSavedServiceCards() {
             try {
                 const raw = localStorage.getItem(SERVICE_CARDS_STORAGE_KEY);
@@ -2675,27 +2972,61 @@
         let serviceData = loadSavedServiceCards();
         let isCustomMode = false;
         let serviceSaveDebounce = null;
+        window.isServiceEditing = function() { return isCustomMode === true; };
+
+        let lastStorageWarnAt = 0;
+        function showStorageWarning() {
+            if (Date.now() - lastStorageWarnAt < 10000) return;
+            lastStorageWarnAt = Date.now();
+            showToast("⚠️ 이 기기의 저장 공간이 부족해 사진 캐시를 저장하지 못했습니다. (클라우드에는 저장됩니다)");
+        }
 
         function saveServiceCardsState(showFeedback = false) {
             const updatedAt = Date.now();
+            serviceData.forEach((item, idx) => { if (!item.id) item.id = 'sc_' + idx; });
             try {
                 localStorage.setItem(SERVICE_CARDS_STORAGE_KEY, JSON.stringify({ items: serviceData, updatedAt }));
             } catch (e) {
                 console.warn("Local service cards save warning:", e);
+                showStorageWarning();
             }
             if (window.syncServiceCardsToCloud) {
-                window.syncServiceCardsToCloud(serviceData, updatedAt);
-            }
-            if (showFeedback) {
+                window.syncServiceCardsToCloud(serviceData, updatedAt).then(function() {
+                    if (showFeedback) showToast("✅ 서비스 카드가 저장되어 다른 기기·모바일에도 즉시 반영됩니다!");
+                }).catch(function(err) {
+                    if (window.reportCloudSaveError) window.reportCloudSaveError('서비스 카드', err);
+                });
+            } else if (showFeedback) {
                 showToast("✅ 서비스 카드 변경사항(이미지/내용)이 저장되었습니다!");
             }
         }
 
+        // 카드 내용 서명: 바뀐 카드만 클라우드에 쓰기 위한 비교용
+        window.__cardSyncSignature = function(item, idx) {
+            return JSON.stringify({
+                id: item.id || ('sc_' + idx),
+                order: idx,
+                badge: item.badge || '',
+                title: item.title || '',
+                desc: item.desc || '',
+                img: item.img || '',
+                fit: item.fit || 'original'
+            });
+        };
+
         window.applyServiceCardsFromCloud = function(items, updatedAt) {
-            serviceData = items;
+            serviceData = (Array.isArray(items) ? items : []).map((item, idx) => ({ ...item, id: item.id || ('sc_' + idx) }));
+            window.__cloudServiceCardsAt = Number(updatedAt) || Date.now();
+            try {
+                const sig = {};
+                serviceData.forEach((item, idx) => { sig[item.id || ('sc_' + idx)] = window.__cardSyncSignature(item, idx); });
+                window.__lastSyncedCards = sig;
+            } catch (e) {}
             try {
                 localStorage.setItem(SERVICE_CARDS_STORAGE_KEY, JSON.stringify({ items: serviceData, updatedAt }));
-            } catch (e) {}
+            } catch (e) {
+                console.warn("Local service cards cache warning:", e);
+            }
             renderServiceCards();
         };
 
@@ -2777,7 +3108,7 @@
         function handleServiceImageUpload(event, idx) {
             const file = event.target.files[0];
             if (!file) return;
-            optimizeUploadedImage(file, 1080, 1080, function(compressedDataUrl, w, h) {
+            optimizeUploadedImage(file, 1000, 1000, function(compressedDataUrl, w, h) {
                 serviceData[idx].img = compressedDataUrl;
                 serviceData[idx].fit = 'original';
                 saveServiceCardsState(false);
@@ -3060,7 +3391,7 @@
         function handleFieldLogImageUpload(event) {
             const file = event.target.files[0];
             if (!file) return;
-            optimizeUploadedImage(file, 1080, 1080, function(compressedDataUrl, w, h) {
+            optimizeUploadedImage(file, 1200, 1200, function(compressedDataUrl, w, h) {
                 pendingFieldLogImageData = compressedDataUrl;
                 document.getElementById('fld-cfg-img').value = `[업로드 완료: 원본비율 ${w}×${h}]`;
                 updateFieldLogPreviewBox(compressedDataUrl);
@@ -3160,7 +3491,11 @@
 
             fieldLogs.sort((a, b) => (b.orderTime || 0) - (a.orderTime || 0));
             saveFieldLogsToLocal();
-            if (window.syncFieldLogToCloud) window.syncFieldLogToCloud(itemObj);
+            if (window.syncFieldLogToCloud) {
+                window.syncFieldLogToCloud(itemObj).catch(function (err) {
+                    if (window.reportCloudSaveError) window.reportCloudSaveError('현장 기록', err);
+                });
+            }
             renderFieldLogs();
             closeFieldLogAdminModal();
             showToast(existing ? "✅ 현장 기록이 수정되어 저장되었습니다!" : "📸 새로운 현장 기록이 등록되었습니다!");
@@ -3171,7 +3506,11 @@
             const idx = fieldLogs.findIndex(x => String(x.id) === String(id));
             if (idx > -1) {
                 markFieldLogDeleted(id);
-                if (window.deleteFieldLogFromCloud) window.deleteFieldLogFromCloud(id);
+                if (window.deleteFieldLogFromCloud) {
+                    window.deleteFieldLogFromCloud(id).catch(function (err) {
+                        if (window.reportCloudSaveError) window.reportCloudSaveError('현장 기록 삭제', err);
+                    });
+                }
                 fieldLogs.splice(idx, 1);
                 saveFieldLogsToLocal();
                 renderFieldLogs();
@@ -3356,6 +3695,7 @@
         window.saveReviewsToLocal = saveReviewsToLocal;
 
         let editingReviewIdx = null;
+        window.isReviewEditing = function() { return editingReviewIdx !== null; };
 
         function renderReviews() {
             const grid = document.getElementById('reviews-grid');
@@ -3423,7 +3763,11 @@
             reviewsList[idx].content = sanitizeInput(document.getElementById(`edit-rev-content-${idx}`).value);
             reviewsList[idx].updatedAt = Date.now();
             saveReviewsToLocal();
-            if (window.syncReviewToCloud) window.syncReviewToCloud(reviewsList[idx]);
+            if (window.syncReviewToCloud) {
+                window.syncReviewToCloud(reviewsList[idx]).catch(function (err) {
+                    if (window.reportCloudSaveError) window.reportCloudSaveError('고객 후기 수정', err);
+                });
+            }
             editingReviewIdx = null;
             renderReviews();
             showToast("✅ 고객 후기가 수정되어 저장되었습니다.");
@@ -3433,7 +3777,11 @@
             const target = reviewsList[idx];
             if (target) {
                 markReviewDeleted(target.id);
-                if (window.deleteReviewFromCloud) window.deleteReviewFromCloud(target.id);
+                if (window.deleteReviewFromCloud) {
+                    window.deleteReviewFromCloud(target.id).catch(function (err) {
+                        if (window.reportCloudSaveError) window.reportCloudSaveError('고객 후기 삭제', err);
+                    });
+                }
             }
             reviewsList.splice(idx, 1);
             saveReviewsToLocal();
@@ -3462,7 +3810,11 @@
             const newRev = { id: Date.now(), name, hall, channel, content, updatedAt: Date.now() };
             reviewsList.unshift(newRev);
             saveReviewsToLocal();
-            if (window.syncReviewToCloud) window.syncReviewToCloud(newRev);
+            if (window.syncReviewToCloud) {
+                window.syncReviewToCloud(newRev).catch(function (err) {
+                    if (window.reportCloudSaveError) window.reportCloudSaveError('고객 후기 등록', err);
+                });
+            }
             renderReviews();
             e.target.reset();
             toggleReviewModal();
@@ -4117,8 +4469,9 @@
             }, 4000);
         }
 
-        // 초기 렌더링 실행
-        window.onload = function() {
+        // 초기 렌더링 실행 (이미지 로딩 완료를 기다리는 onload 대신 DOM 파싱 직후 실행 → 체감 속도 개선)
+        function initPageRendering() {
+            checkAndShowSitePopup();   // 팝업은 첫 화면에서 가장 먼저, 지연 없이 표시
             renderDynamicLiveTicker();
             renderServiceCards();
             renderFieldLogs();
@@ -4126,8 +4479,12 @@
             renderQnaBoard();
             updateCalculator();
             initAdClickFraudGuard();
-            checkAndShowSitePopup();
-        };
+        }
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initPageRendering);
+        } else {
+            initPageRendering();
+        }
     </script>
 </body>
 </html>
