@@ -932,6 +932,14 @@
 
                             <label class="flex items-center justify-between p-3 rounded-xl bg-cream border border-rose-light/60 cursor-pointer hover:bg-blush/40 transition-colors">
                                 <span class="flex items-center gap-2 font-bold text-charcoal">
+                                    <input type="checkbox" id="chk-wedding-rev" onchange="updateCalculator()" class="accent-rose-dark w-4 h-4">
+                                    본식후기 작성
+                                </span>
+                                <span class="font-bold text-rose-dark">-10,000원</span>
+                            </label>
+
+                            <label class="flex items-center justify-between p-3 rounded-xl bg-cream border border-rose-light/60 cursor-pointer hover:bg-blush/40 transition-colors">
+                                <span class="flex items-center gap-2 font-bold text-charcoal">
                                     <input type="checkbox" id="chk-partner-code" onchange="updateCalculator()" class="accent-rose-dark w-4 h-4">
                                     짝꿍 코드
                                 </span>
@@ -3467,6 +3475,7 @@
             let discount = 0;
             if (document.getElementById('chk-early') && document.getElementById('chk-early').checked) discount += 10000;
             if (document.getElementById('chk-contract-rev') && document.getElementById('chk-contract-rev').checked) discount += 10000;
+            if (document.getElementById('chk-wedding-rev') && document.getElementById('chk-wedding-rev').checked) discount += 10000;
             if (document.getElementById('chk-partner-code') && document.getElementById('chk-partner-code').checked) discount += 10000;
 
             const finalPrice = Math.max(0, calcBasePrice - discount);
