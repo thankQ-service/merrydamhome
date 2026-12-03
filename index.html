@@ -1122,15 +1122,22 @@
                             <label class="block font-bold text-charcoal">참여 희망 이벤트 <span class="text-charcoal/50 font-semibold">(선택 · 중복 가능)</span></label>
                             <span id="form-promo-count" class="text-[11px] font-extrabold text-rose-dark bg-blush px-2.5 py-1 rounded-full whitespace-nowrap">0개 선택</span>
                         </div>
-                        <div class="flex flex-wrap gap-2">
-                            <button type="button" data-promo-chip="얼리버드 1만원 할인" aria-pressed="false" onclick="togglePromoEvent(this)" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-rose-light bg-white text-charcoal text-[11px] sm:text-xs font-bold transition-all hover:border-rose hover:bg-blush/60 active:scale-95">
-                                <i class="fa-regular fa-circle-check text-rose"></i><span>얼리버드 1만원 할인</span>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" data-promo-chip="본식후기 1만원 할인" aria-pressed="false" onclick="togglePromoEvent(this)" class="flex flex-col items-center justify-center gap-0.5 px-2 py-2.5 rounded-2xl border border-rose-light bg-white text-charcoal transition-all hover:border-rose hover:bg-blush/60 active:scale-95">
+                                <span class="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-extrabold whitespace-nowrap"><i class="fa-regular fa-circle-check text-rose"></i>본식후기</span>
+                                <span class="text-[10px] font-bold whitespace-nowrap opacity-70">1만원 할인</span>
                             </button>
-                            <button type="button" data-promo-chip="후기 1만원 할인" aria-pressed="false" onclick="togglePromoEvent(this)" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-rose-light bg-white text-charcoal text-[11px] sm:text-xs font-bold transition-all hover:border-rose hover:bg-blush/60 active:scale-95">
-                                <i class="fa-regular fa-circle-check text-rose"></i><span>후기 1만원 할인</span>
+                            <button type="button" data-promo-chip="계약후기 1만원 할인" aria-pressed="false" onclick="togglePromoEvent(this)" class="flex flex-col items-center justify-center gap-0.5 px-2 py-2.5 rounded-2xl border border-rose-light bg-white text-charcoal transition-all hover:border-rose hover:bg-blush/60 active:scale-95">
+                                <span class="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-extrabold whitespace-nowrap"><i class="fa-regular fa-circle-check text-rose"></i>계약후기</span>
+                                <span class="text-[10px] font-bold whitespace-nowrap opacity-70">1만원 할인</span>
                             </button>
-                            <button type="button" data-promo-chip="짝꿍 1만원 할인" aria-pressed="false" onclick="togglePromoEvent(this)" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-rose-light bg-white text-charcoal text-[11px] sm:text-xs font-bold transition-all hover:border-rose hover:bg-blush/60 active:scale-95">
-                                <i class="fa-regular fa-circle-check text-rose"></i><span>짝꿍 1만원 할인</span>
+                            <button type="button" data-promo-chip="얼리버드 1만원 할인" aria-pressed="false" onclick="togglePromoEvent(this)" class="flex flex-col items-center justify-center gap-0.5 px-2 py-2.5 rounded-2xl border border-rose-light bg-white text-charcoal transition-all hover:border-rose hover:bg-blush/60 active:scale-95">
+                                <span class="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-extrabold whitespace-nowrap"><i class="fa-regular fa-circle-check text-rose"></i>얼리버드</span>
+                                <span class="text-[10px] font-bold whitespace-nowrap opacity-70">1만원 할인</span>
+                            </button>
+                            <button type="button" data-promo-chip="짝꿍 1만원 할인" aria-pressed="false" onclick="togglePromoEvent(this)" class="flex flex-col items-center justify-center gap-0.5 px-2 py-2.5 rounded-2xl border border-rose-light bg-white text-charcoal transition-all hover:border-rose hover:bg-blush/60 active:scale-95">
+                                <span class="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-extrabold whitespace-nowrap"><i class="fa-regular fa-circle-check text-rose"></i>짝꿍</span>
+                                <span class="text-[10px] font-bold whitespace-nowrap opacity-70">1만원 할인</span>
                             </button>
                         </div>
                         <input type="text" id="form-promo" readonly placeholder="위 버튼을 누르면 선택한 할인이 여기에 자동으로 정리됩니다." class="w-full px-4 py-3 rounded-xl bg-white border border-dashed border-rose-light font-bold text-rose-dark placeholder:text-charcoal/40 placeholder:font-medium focus:outline-none cursor-default">
@@ -3934,7 +3941,7 @@
         }
         window.applyPhoneHyphen = applyPhoneHyphen;
 
-        const PROMO_EVENT_OPTIONS = ['얼리버드 1만원 할인', '후기 1만원 할인', '짝꿍 1만원 할인'];
+        const PROMO_EVENT_OPTIONS = ['본식후기 1만원 할인', '계약후기 1만원 할인', '얼리버드 1만원 할인', '짝꿍 1만원 할인'];
         const selectedPromoEvents = new Set();
 
         function syncPromoField() {
@@ -4002,7 +4009,7 @@
             const date = sanitizeInput(document.getElementById('form-date').value);
             const hall = sanitizeInput(document.getElementById('form-hall').value);
             const pkg = sanitizeInput(document.getElementById('form-package').value);
-            const promo = sanitizeInput(document.getElementById('form-promo').value) || '얼리버드/후기/짝꿍 이벤트 희망';
+            const promo = sanitizeInput(document.getElementById('form-promo').value) || '본식후기/계약후기/얼리버드/짝꿍 이벤트 희망';
             const pw = document.getElementById('form-password').value.trim();
             const memo = sanitizeInput(document.getElementById('form-memo').value) || '일정 가능 여부 및 전자계약 안내 요청드립니다.';
 
