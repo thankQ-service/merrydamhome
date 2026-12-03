@@ -1604,15 +1604,15 @@
             }
         });
 
-        // Your web app's Firebase configuration (merrydamhome 고정 적용)
+        // Your web app's Firebase configuration (merrydam 프로젝트 — appId는 merrydamhome 경로 유지)
         const firebaseConfig = {
-            apiKey: "AIzaSyB9XHUIKOgj-G8P0Tn5aL8-Ldz8R2tS9VI",
-            authDomain: "merrydamhome.firebaseapp.com",
-            projectId: "merrydamhome",
-            storageBucket: "merrydamhome.firebasestorage.app",
-            messagingSenderId: "228484610103",
-            appId: "1:228484610103:web:4dd9f7659df11fee69e7b2",
-            measurementId: "G-BLXB5G308X"
+            apiKey: "AIzaSyCSUS-Abc_Rtxtxq6wYLhlsFxwA1erbBjk",
+            authDomain: "merrydam.firebaseapp.com",
+            projectId: "merrydam",
+            storageBucket: "merrydam.firebasestorage.app",
+            messagingSenderId: "640685534966",
+            appId: "1:640685534966:web:7279f60ff4180fe47086d7",
+            measurementId: "G-01YSQ6LMP2"
         };
 
         const appId = 'merrydamhome';
@@ -1684,6 +1684,26 @@
                     window.sortQnaPosts();
                     if (window.saveQnaToLocal) window.saveQnaToLocal();
                     window.renderQnaBoard();
+                }
+
+                // 안전장치: 최초 서버 스냅샷 이후, 이 기기 로컬에만 남아있던 사용자 직접 작성글(isUserCreated)을 클라우드로 1회 올림 (mock 74개는 제외)
+                if (!window.__qnaLocalBackfillDone && snapshot.metadata && !snapshot.metadata.fromCache) {
+                    window.__qnaLocalBackfillDone = true;
+                    try {
+                        const cloudKeys = new Set();
+                        snapshot.forEach((d) => {
+                            const dd = d.data() || {};
+                            cloudKeys.add(String(dd.docId || d.id));
+                            if (dd.id !== undefined && dd.id !== null) cloudKeys.add(String(dd.id));
+                        });
+                        (window.qnaPosts || []).filter(p => p && p.isUserCreated === true).forEach((p) => {
+                            const key = String(p.docId || p.id);
+                            if (deletedSet.has(key) || cloudKeys.has(key)) return;
+                            if (window.syncPostToCloud) window.syncPostToCloud(p);
+                        });
+                    } catch (e) {
+                        console.warn("Local QnA backfill skipped:", e);
+                    }
                 }
             }, (error) => {
                 console.warn("Firestore QnA Sync Notice:", error);
@@ -3544,8 +3564,8 @@
                 title: `[상담신청] ${hall} (${date}) ${pkg} 예약 및 가능여부 문의합니다.`,
                 content: `• 성함: ${name}\n• 연락처: ${phone}\n• 예식일시: ${date}\n• 웨딩홀: ${hall}\n• 희망패키지: ${pkg}\n• 희망이벤트: ${promo}\n• 추가문의: ${memo}`,
                 password: pw,
-                status: "답변완료",
-                reply: `안녕하세요 ${name}님, 프리미엄 웨딩 축의대 메리담 대표부부입니다 :) 문의주신 ${date} [${hall}] ${pkg} 일정 확인 중이며, 남겨주신 연락처(${phone})로 전자계약서 및 얼리버드 1만원 즉시 할인 안내 메시지를 발송해드렸습니다. 소중한 날 믿고 맡겨주셔서 진심으로 감사합니다!`
+                status: "답변대기",
+                reply: ""
             };
 
             qnaPosts.unshift(newPost);
@@ -3725,6 +3745,13 @@
         let editingReplyPostId = null;
         let editingCustomerPostId = null;
 
+        // 상태 배지 색상: 답변완료=초록, 답변대기/접수대기=주황
+        function statusBadgeClass(status) {
+            const s = String(status || '').trim();
+            if (s === '답변완료') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+            return 'bg-amber-50 text-amber-700 border-amber-200';
+        }
+
         function renderQnaBoard() {
             const listEl = document.getElementById('qna-board-list');
             const pageEl = document.getElementById('qna-pagination');
@@ -3761,13 +3788,13 @@
                             <div class="md:col-span-5 md:pl-4 flex items-center gap-2">
                                 <i class="fa-solid ${isAuthorized ? 'fa-lock-open text-emerald-600' : 'fa-lock text-rose-dark'} text-xs shrink-0"></i>
                                 <span class="text-sm font-bold text-charcoal hover:text-rose-dark transition-colors line-clamp-2 md:line-clamp-1">${escapeHtml(post.title)}</span>
-                                <span class="text-[11px] text-rose-dark font-bold shrink-0">[1]</span>
+                                ${post.reply && post.reply.trim() ? `<span class="text-[11px] text-rose-dark font-bold shrink-0">[1]</span>` : ''}
                             </div>
                             <div class="flex md:grid md:grid-cols-4 md:col-span-4 items-center justify-between text-xs text-charcoal/90 pt-1 md:pt-0">
                                 <div class="md:col-span-1 md:text-center font-bold text-charcoal">${escapeHtml(post.name)}</div>
                                 <div class="md:col-span-2 md:text-center font-semibold text-charcoal/80">${escapeHtml(post.date)}</div>
                                 <div class="md:col-span-1 md:text-center">
-                                    <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold px-2.5 py-0.5 rounded-full">
+                                    <span class="${statusBadgeClass(post.status)} border text-[11px] font-bold px-2.5 py-0.5 rounded-full">
                                         ${escapeHtml(post.status)}
                                     </span>
                                 </div>
@@ -3825,7 +3852,9 @@
                                                 </div>
                                             </div>
                                         ` : `
-                                            <p class="text-xs sm:text-sm text-charcoal font-medium whitespace-pre-line leading-relaxed">${escapeHtml(post.reply)}</p>
+                                            ${post.reply && post.reply.trim()
+                                                ? `<p class="text-xs sm:text-sm text-charcoal font-medium whitespace-pre-line leading-relaxed">${escapeHtml(post.reply)}</p>`
+                                                : `<p class="text-xs sm:text-sm text-charcoal/70 font-semibold whitespace-pre-line leading-relaxed">대표부부가 확인 중입니다. 확인 후 빠르게 답변드릴게요!</p>`}
                                         `}
                                     </div>
                                 </div>
@@ -4004,8 +4033,8 @@
                 title: title,
                 content: content,
                 password: pw,
-                status: "답변완료",
-                reply: `안녕하세요 ${name}님, 메리담 대표부부입니다 :) 남겨주신 [${hall} / ${pkg}] 문의사항을 확인하였으며, 빠르게 안내 도와드리겠습니다. 작성해주신 글은 설정하신 비밀번호로 본인만 열람하실 수 있습니다. 감사합니다!`
+                status: "답변대기",
+                reply: ""
             };
 
             qnaPosts.unshift(newPost);
