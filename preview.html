@@ -337,7 +337,7 @@ body.menu-open{overflow:hidden}
   transition:background-color .3s;
 }
 .why-item:hover{background:rgba(197,160,89,.05)}
-.why-num{font-family:'Cormorant Garamond',var(--serif);font-size:clamp(30px,3.4vw,44px);line-height:1;color:var(--rose);font-weight:600;letter-spacing:-.02em}
+.why-num{font-family:'Cormorant Garamond',var(--serif);font-size:clamp(30px,3.4vw,44px);line-height:1;color:var(--rose);font-weight:600;letter-spacing:-.02em;font-variant-numeric:lining-nums}
 .why-item:hover .why-num{color:var(--champagne)}
 .why-title{font-family:var(--serif);font-size:clamp(19px,1.8vw,24px);font-weight:600;letter-spacing:-.015em}
 .why-desc{font-size:14px;line-height:1.8;color:var(--muted)}
@@ -647,17 +647,17 @@ button.chip:hover{border-color:var(--champagne);transform:translateY(-1px)}
 .form-note{font-size:12px;color:var(--muted);margin:-6px 0 18px;line-height:1.65}
 .form-note b{color:var(--ink)}
 .field{margin-bottom:16px;min-width:0}
-.field label{display:flex;align-items:baseline;gap:6px;font-size:12.5px;font-weight:700;margin-bottom:7px}
-.field label .req{color:var(--rose-deep);font-size:11px}
+.field > label{display:flex;align-items:baseline;gap:6px;font-size:12.5px;font-weight:700;margin-bottom:7px}
+.field > label .req{color:var(--rose-deep);font-size:11px}
 .field .hint{display:block;font-size:11px;color:var(--muted);font-weight:500;margin-top:-2px;margin-bottom:7px;line-height:1.5}
-.field input,.field select,.field textarea{
+.field input:not([type="checkbox"]):not([type="radio"]),.field select,.field textarea{
   width:100%;min-height:50px;padding:13px 15px;border:1px solid rgba(31,26,24,.22);border-radius:10px;
   background:#fff;font-size:14px;color:var(--ink);transition:border-color .2s,box-shadow .2s;
 }
 .field textarea{min-height:92px;resize:vertical;line-height:1.65}
-.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px rgba(197,160,89,.25)}
-.field.has-error input,.field.has-error select,.field.has-error textarea{border-color:#A3252B;border-width:2px}
-.field.has-error input:focus,.field.has-error select:focus{box-shadow:0 0 0 3px rgba(163,37,43,.18)}
+.field input:not([type="checkbox"]):not([type="radio"]):focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px rgba(197,160,89,.25)}
+.field.has-error input:not([type="checkbox"]):not([type="radio"]),.field.has-error select,.field.has-error textarea{border-color:#A3252B;border-width:2px}
+.field.has-error input:not([type="checkbox"]):not([type="radio"]):focus,.field.has-error select:focus{box-shadow:0 0 0 3px rgba(163,37,43,.18)}
 .err-msg{display:none;color:#8E1F24;font-size:11.5px;font-weight:700;margin-top:6px;line-height:1.5}
 .field.has-error .err-msg{display:block}
 .err-msg::before{content:"! ";font-weight:800}
@@ -788,9 +788,9 @@ button.chip:hover{border-color:var(--champagne);transform:translateY(-1px)}
   .cmp-row{grid-template-columns:1fr 1fr;padding:14px 16px;row-gap:6px}
   .cmp-row > *{padding:0;border-left:0}
   .cmp-row .cl{grid-column:1 / -1;font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:700}
-  .cmp-row .cv{font-size:13.5px;padding:8px 10px;border-radius:8px;background:var(--cream)}
-  .cmp-row .cv:first-of-type::before{content:"2인 1조";display:block;font-size:10px;font-weight:800;letter-spacing:.08em;color:var(--rose-ink);margin-bottom:3px}
-  .cmp-row .cv:last-of-type::before{content:"4인 2조";display:block;font-size:10px;font-weight:800;letter-spacing:.08em;color:var(--ink);margin-bottom:3px}
+  .cmp-row .cv{display:block;font-size:13.5px;padding:8px 10px;border-radius:8px;background:var(--cream)}
+  .cmp-row .cv:nth-child(2)::before{content:"2인 1조";display:block;font-size:10px;font-weight:800;letter-spacing:.08em;color:var(--rose-ink);margin-bottom:3px}
+  .cmp-row .cv:nth-child(3)::before{content:"4인 2조";display:block;font-size:10px;font-weight:800;letter-spacing:.08em;color:var(--ink);margin-bottom:3px}
   .cmp-row.is-price .cv{font-size:18px}
   .cmp-row.is-hide-mobile{display:none}
   .reviews-grid{grid-template-columns:1fr}
@@ -803,8 +803,10 @@ button.chip:hover{border-color:var(--champagne);transform:translateY(-1px)}
 }
 @media (max-width:560px){
   .hero{padding-top:38px}
-  .hero-facts{gap:14px 0}
-  .hero-facts div{padding-right:18px;margin-right:18px}
+  .hero-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:32px;padding-top:18px}
+  .hero-facts div{padding:0;margin:0;border-right:0}
+  .hero-facts b{font-size:clamp(15px,4.3vw,18px);white-space:nowrap}
+  .hero-facts span{display:block;font-size:10.5px;line-height:1.4;margin-top:3px}
   .sim-row{grid-template-columns:minmax(0,1.2fr) .62fr 1fr .5fr;font-size:12.5px;padding:10px 1px}
   .sim-row .env{font-size:11px}
   .sim-actions{flex-wrap:wrap}
@@ -905,7 +907,7 @@ button.chip:hover{border-color:var(--champagne);transform:translateY(-1px)}
     <div class="wrap">
         <div class="hero-grid">
             <div class="hero-copy">
-                <p class="eyebrow hero-in">Premium wedding gift desk · MARRYDAM</p>
+                <p class="eyebrow hero-in">Premium wedding gift desk</p>
                 <h1 class="h1 hero-in d1" id="hero-title">가족은 축복만.<span>접수는 메리담이.</span></h1>
                 <p class="hero-lead hero-in d2">
                     사촌이나 지인에게 부탁하기 미안했던 축의금 접수대.
@@ -1498,8 +1500,8 @@ button.chip:hover{border-color:var(--champagne);transform:translateY(-1px)}
                             </div>
                             <div class="field" data-field="password">
                                 <label for="f-password">열람용 비밀번호 <span class="req">*</span></label>
-                                <span class="hint">문의게시판에서 내 글을 열람·수정할 때 씁니다. 4자 이상.</span>
                                 <input type="password" id="f-password" name="password" autocomplete="new-password" placeholder="숫자 4자리 등">
+                                <span class="hint" style="margin-top:5px;margin-bottom:0">문의게시판에서 내 글을 열람·수정할 때 씁니다. 4자 이상.</span>
                                 <span class="err-msg" id="err-password"></span>
                             </div>
                         </div>
