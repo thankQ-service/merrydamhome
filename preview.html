@@ -389,6 +389,7 @@ body.menu-open{overflow:hidden}
 .detail .d-lead{margin-top:12px;font-size:14px;line-height:1.85;color:var(--muted)}
 .detail .d-img{margin-top:20px;border-radius:14px;overflow:hidden;border:1px solid var(--line-soft);background:var(--cream-2);aspect-ratio:16/9}
 .detail .d-img img{width:100%;height:100%;object-fit:cover}
+.detail .d-img.contain{aspect-ratio:4/3}
 .detail .d-img.contain img{object-fit:contain;padding:10px;background:#F6F0EA}
 .chip{transition:border-color .2s,background-color .2s,transform .2s}
 button.chip:hover{border-color:var(--champagne);transform:translateY(-1px)}
@@ -2255,6 +2256,9 @@ button.chip:hover{border-color:var(--champagne);transform:translateY(-1px)}
                 var key = wrap.getAttribute('data-field');
                 var msg = key ? $('#err-' + key) : null;
                 if (msg) msg.textContent = '';
+            }
+            if (errorSummary && errorSummary.classList.contains('show') && !$('.field.has-error')) {
+                errorSummary.classList.remove('show');
             }
         });
         el.addEventListener('change', function () {
