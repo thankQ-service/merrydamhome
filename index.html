@@ -364,8 +364,8 @@
            - 어두운 버튼/노란 카톡 버튼은 각각 명도 대비 유지용 전용 그라데이션
         ========================================================= */
         @keyframes shimmerTextSlide {
-            0%   { background-position: 180% 50%; }
-            100% { background-position: -78% 50%; }
+            0%   { background-position: 0% 50%; }
+            100% { background-position: 200% 50%; }
         }
         @keyframes shimmerBtnSweep {
             0%   { transform: translate3d(-160%, 0, 0) skewX(-18deg); opacity: 0; }
@@ -376,12 +376,14 @@
         .shimmer-text,
         .shimmer-text-light,
         .shimmer-text-dark {
-            background-repeat: no-repeat;
-            background-size: 260% auto;
-            animation: shimmerTextSlide 5.2s linear infinite;
+            /* 타일 반복 + 200% 주기 루프 → 어떤 프레임에서도 글자 전체가 그라데이션으로 덮임(투명 글자 사고 방지) */
+            background-repeat: repeat;
+            background-size: 200% 100%;
+            animation: shimmerTextSlide 4.8s linear infinite;
         }
         @supports ((-webkit-background-clip: text) or (background-clip: text)) {
             .shimmer-text {
+                background-color: #B86B6D;
                 background-image: linear-gradient(100deg, #B86B6D 0%, #B86B6D 34%, #C5A059 44%, #F4D5D6 50%, #C5A059 56%, #B86B6D 66%, #B86B6D 100%);
                 -webkit-background-clip: text;
                 background-clip: text;
@@ -389,6 +391,7 @@
                 -webkit-text-fill-color: transparent;
             }
             .shimmer-text-light {
+                background-color: #FFFFFF;
                 background-image: linear-gradient(100deg, #FFFFFF 0%, #FFFFFF 34%, #FFF7EC 44%, #FFE2E4 50%, #FFF7EC 56%, #FFFFFF 66%, #FFFFFF 100%);
                 -webkit-background-clip: text;
                 background-clip: text;
@@ -396,6 +399,7 @@
                 -webkit-text-fill-color: transparent;
             }
             .shimmer-text-dark {
+                background-color: #3C1E1E;
                 background-image: linear-gradient(100deg, #3C1E1E 0%, #3C1E1E 34%, #5A2626 44%, #7A3A2C 50%, #5A2626 56%, #3C1E1E 66%, #3C1E1E 100%);
                 -webkit-background-clip: text;
                 background-clip: text;
@@ -765,7 +769,7 @@
                     <h1 class="font-display text-3xl sm:text-5xl lg:text-[54px] font-bold text-charcoal leading-[1.22]">
                         축의대는 <span class="text-rose-dark underline decoration-rose-light decoration-8 underline-offset-4">메리담</span>에 맡기고,<br>
                         두 분과 가족은<br>
-                        <span class="shimmer-text bg-gradient-to-r from-rose-dark to-champagne bg-clip-text text-transparent">행복한 순간만 담으세요.</span>
+                        <span class="bg-gradient-to-r from-rose-dark to-champagne bg-clip-text text-transparent">행복한 순간만 담으세요.</span>
                     </h1>
 
                     <p class="text-base sm:text-lg text-charcoal/80 leading-relaxed max-w-2xl font-medium">
@@ -5361,11 +5365,12 @@
             if (!chips.length) return;
 
             const MAX_LIFT = 11;
-            const MAX_GROW = 0.24;
-            const RANGE = 115;
+            const MAX_GROW = 0.26;
+            const RANGE = 240;
             const state = chips.map(() => ({ cur: 0, target: 0 }));
             let rafId = null;
             let pointerX = null;
+            let pointerY = null;
 
             const render = () => {
                 rafId = null;
@@ -5374,8 +5379,10 @@
                     const st = state[i];
                     if (pointerX !== null) {
                         const rect = chip.getBoundingClientRect();
-                        const center = rect.left + rect.width / 2;
-                        const t = Math.max(0, 1 - Math.abs(pointerX - center) / RANGE);
+                        const dx = pointerX - (rect.left + rect.width / 2);
+                        const dy = (pointerY === null ? 0 : pointerY - (rect.top + rect.height / 2)) * 1.4;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        const t = Math.max(0, 1 - dist / RANGE);
                         st.target = t * t * (3 - 2 * t);
                     } else {
                         st.target = 0;
@@ -5398,11 +5405,13 @@
             dock.addEventListener('pointermove', (e) => {
                 if (e.pointerType !== 'mouse' || !canUseHoverMotion()) return;
                 pointerX = e.clientX;
+                pointerY = e.clientY;
                 kick();
             }, { passive: true });
 
             dock.addEventListener('pointerleave', () => {
                 pointerX = null;
+                pointerY = null;
                 kick();
             });
         }
