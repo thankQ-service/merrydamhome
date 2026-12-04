@@ -374,6 +374,7 @@
             100% { transform: translate3d(370%, 0, 0) skewX(-18deg); opacity: 0; }
         }
         .shimmer-text,
+        .shimmer-text-ink,
         .shimmer-text-light,
         .shimmer-text-dark {
             /* 타일 반복 + 200% 주기 루프 → 어떤 프레임에서도 글자 전체가 그라데이션으로 덮임(투명 글자 사고 방지) */
@@ -384,7 +385,7 @@
         @supports ((-webkit-background-clip: text) or (background-clip: text)) {
             .shimmer-text {
                 background-color: #B86B6D;
-                background-image: linear-gradient(100deg, #B86B6D 0%, #B86B6D 34%, #C5A059 44%, #F4D5D6 50%, #C5A059 56%, #B86B6D 66%, #B86B6D 100%);
+                background-image: linear-gradient(100deg, #B86B6D 0%, #B86B6D 30%, #8E4A4C 40%, #C5A059 48%, #8E4A4C 56%, #B86B6D 66%, #B86B6D 100%);
                 -webkit-background-clip: text;
                 background-clip: text;
                 color: transparent;
@@ -407,6 +408,22 @@
                 -webkit-text-fill-color: transparent;
             }
         }
+        @supports ((-webkit-background-clip: text) or (background-clip: text)) {
+            .shimmer-text-ink {
+                background-color: #2C2523;
+                background-image: linear-gradient(100deg, #2C2523 0%, #2C2523 30%, #7C4244 42%, #B86B6D 50%, #7C4244 58%, #2C2523 70%, #2C2523 100%);
+                -webkit-background-clip: text;
+                background-clip: text;
+                color: transparent;
+                -webkit-text-fill-color: transparent;
+            }
+        }
+        .shimmer-text-ink {
+            background-repeat: repeat;
+            background-size: 200% 100%;
+            animation: shimmerTextSlide 4.8s linear infinite;
+        }
+
         .shimmer-btn {
             position: relative;
             overflow: hidden;
@@ -546,6 +563,7 @@
             .neon-sign,
             .neon-sign-sub,
             .shimmer-text,
+            .shimmer-text-ink,
             .shimmer-text-light,
             .shimmer-text-dark,
             .pkg-toggle-dot {
@@ -553,6 +571,7 @@
                 opacity: 1 !important;
             }
             .shimmer-text,
+            .shimmer-text-ink,
             .shimmer-text-light,
             .shimmer-text-dark {
                 background-position: 50% 50% !important;
@@ -781,16 +800,16 @@
                     <!-- 5대 핵심 약속 뱃지 (macOS Dock 거리 기반 확대) -->
                     <div id="hero-dock" class="flex flex-wrap gap-2 pt-2">
                         <span class="dock-chip bg-white/90 border border-rose-light/80 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-charcoal shadow-sm flex items-center gap-1.5">
-                            <i class="fa-solid fa-mobile-screen-button text-rose"></i> <span class="shimmer-text">실시간 디지털 장부</span>
+                            <i class="fa-solid fa-mobile-screen-button text-rose"></i> <span class="shimmer-text-ink">실시간 디지털 장부</span>
                         </span>
                         <span class="dock-chip bg-white/90 border border-rose-light/80 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-charcoal shadow-sm flex items-center gap-1.5">
-                            <i class="fa-solid fa-file-signature text-rose"></i> <span class="shimmer-text">안심 전자계약</span>
+                            <i class="fa-solid fa-file-signature text-rose"></i> <span class="shimmer-text-ink">안심 전자계약</span>
                         </span>
                         <span class="dock-chip bg-white/90 border border-rose-light/80 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-charcoal shadow-sm flex items-center gap-1.5">
-                            <i class="fa-solid fa-tower-broadcast text-rose"></i> <span class="shimmer-text">실시간 스트리밍</span>
+                            <i class="fa-solid fa-tower-broadcast text-rose"></i> <span class="shimmer-text-ink">실시간 스트리밍</span>
                         </span>
                         <span class="dock-chip bg-white/90 border border-rose-light/80 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-charcoal shadow-sm flex items-center gap-1.5">
-                            <i class="fa-solid fa-video text-rose"></i> <span class="shimmer-text">촬영 원본영상 제공</span>
+                            <i class="fa-solid fa-video text-rose"></i> <span class="shimmer-text-ink">촬영 원본영상 제공</span>
                         </span>
                         <span class="dock-chip bg-rose text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold shadow-sm flex items-center gap-1.5">
                             <i class="fa-solid fa-circle-check"></i> <span class="shimmer-text-light">100% 정찰제 · 추가금 없음</span>
@@ -1548,7 +1567,7 @@
                     </button>
                     <a href="https://blog.naver.com/merrydam2026" target="_blank" rel="noopener noreferrer" class="shimmer-btn shimmer-btn-soft bg-cream hover:bg-blush text-charcoal border border-rose-light text-xs sm:text-sm font-bold px-5 py-3.5 rounded-full shadow-xs transition-all flex items-center gap-2 whitespace-nowrap">
                         <span class="w-5 h-5 rounded-md bg-[#03C75A] text-white text-[11px] font-extrabold flex items-center justify-center">N</span>
-                        <span class="shimmer-text">블로그 전체 기록 보기</span>
+                        <span class="shimmer-text-ink">블로그 전체 기록 보기</span>
                         <i class="fa-solid fa-arrow-up-right-from-square text-[11px] text-charcoal/50"></i>
                     </a>
                 </div>
