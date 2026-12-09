@@ -1,0 +1,27 @@
+# 메리담 (MERRYDAM) - 결혼식 축의대 대행
+# https://merrydam.kro.kr/
+
+User-agent: *
+Allow: /
+
+# AI 검색·답변 엔진 크롤러 허용 (GEO)
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-Web
+User-agent: anthropic-ai
+User-agent: PerplexityBot
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: Yeti
+Allow: /
+
+# 검색엔진 크롤러
+User-agent: Googlebot
+Allow: /
+
+User-agent: Googlebot-Image
+Allow: /
+
+Sitemap: https://merrydam.kro.kr/sitemap.xml
