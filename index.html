@@ -3648,7 +3648,7 @@
             return out;
         }
         // 메인 공지 팝업 설정을 Firebase SDK 로딩 없이 REST로 빠르게 확인 (기본 팝업 내용이 깜빡이는 현상 방지)
-        async function fetchPopupConfigViaRest(timeoutMs = 800) {
+        async function fetchPopupConfigViaRest(timeoutMs = 2500) {
             try {
                 const url = 'https://firestore.googleapis.com/v1/projects/merrydam/databases/(default)/documents/artifacts/merrydamhome/public/data/siteConfig/mainPopup?key=' + SECURITY_FIRESTORE_API_KEY;
                 const ctrl = ('AbortController' in window) ? new AbortController() : null;
@@ -4407,12 +4407,12 @@
         window.checkAndShowSitePopup = checkAndShowSitePopup;
 
         // 첫 방문(로컬 캐시 없음)에는 최신 팝업 설정을 REST로 먼저 받아 기본 내용이 잠깐 보이는 깜빡임을 막고,
-        // 최대 0.8초 안에 응답이 없으면 로컬/기본 설정으로 바로 표시한다. (화면 렌더는 막지 않음)
+        // 최대 2.5초 안에 응답이 없으면 로컬/기본 설정으로 바로 표시한다. (화면 렌더는 막지 않음; 팝업 문서에 base64 이미지가 있어 응답이 1초 안팎 걸릴 수 있음)
         async function initSitePopupFast() {
             let hasSaved = false;
             try { hasSaved = !!localStorage.getItem(POPUP_CONFIG_STORAGE_KEY); } catch (e) {}
             if (!hasSaved) {
-                const remote = await fetchPopupConfigViaRest(800);
+                const remote = await fetchPopupConfigViaRest(2500);
                 if (remote && typeof remote === 'object' && Object.keys(remote).length) {
                     window.popupConfig = { ...defaultPopupConfig, ...remote };
                     try { localStorage.setItem(POPUP_CONFIG_STORAGE_KEY, JSON.stringify(window.popupConfig)); } catch (e) {}
