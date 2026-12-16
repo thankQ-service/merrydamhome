@@ -201,7 +201,6 @@
     }
     </script>
     <!-- 초기 로딩 속도: 외부 CDN·폰트·Firestore 연결을 미리 열어 둠 (화면/디자인 변화 없음) -->
-    <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin>
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="preconnect" href="https://fastly.jsdelivr.net" crossorigin>
@@ -210,12 +209,14 @@
     <link rel="preconnect" href="https://images.unsplash.com">
     <link rel="preconnect" href="https://i.postimg.cc">
     <link rel="dns-prefetch" href="https://merrydam.firebaseapp.com">
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Font Awesome Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <!-- Pretendard & Gmarket Sans Fonts (배민/쿠팡/무신사 스타일의 깔끔하고 임팩트 있는 폰트) -->
-    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    <!-- 첫 화면 히어로 배경(슬라이드 1)은 미리 받아 첫 페인트를 앞당김 -->
+    <link rel="preload" as="image" href="https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1920&q=85" fetchpriority="high">
+    <!-- Tailwind CSS: 런타임 CDN 컴파일러 대신 미리 생성한 정적 CSS 사용 (렌더 블로킹 스크립트 제거) -->
+    <!-- Font Awesome Icons: 화면을 막지 않도록 비동기로 불러온 뒤 적용 -->
+    <link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"></noscript>
+    <!-- Pretendard(가변 다이나믹 서브셋: 사용된 글자 조각만 내려받아 정적 800KB×6개 로딩 제거) & Gmarket Sans -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
     <style>
         @font-face {
             font-family: 'GmarketSans';
@@ -242,7 +243,7 @@
         }
 
         body {
-            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+            font-family: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
             background-color: var(--bg-cream);
             color: var(--text-dark);
             overflow-x: hidden;
@@ -254,7 +255,7 @@
         }
 
         .font-display {
-            font-family: 'GmarketSans', 'Pretendard', sans-serif;
+            font-family: 'GmarketSans', 'Pretendard Variable', 'Pretendard', sans-serif;
             letter-spacing: -0.03em;
         }
 
@@ -744,8 +745,8 @@
             position: relative;
             isolation: isolate;
             background-image: linear-gradient(170deg, #FFFFFF 0%, #FFF9F6 52%, #FFF6F7 100%);
-            box-shadow: 0 18px 40px -24px rgba(184, 107, 109, 0.42), 0 0 0 1px rgba(217, 138, 140, 0.3), inset 0 0 0 1px rgba(255, 255, 255, 0.75);
-            animation: calcAuraHalo 9s ease-in-out infinite;
+            box-shadow: 0 18px 40px -24px rgba(184, 107, 109, 0.42), 0 22px 52px -22px rgba(197, 160, 89, 0.38), 0 0 0 1px rgba(217, 138, 140, 0.32), inset 0 0 0 1px rgba(255, 255, 255, 0.75);
+            /* 상시 box-shadow 보간(매 프레임 페인트)은 제거하고, ::before/::after 오라 호흡만 유지해 발광 효과를 보존하면서 비용을 줄임 */
         }
         .calc-aura-card > * {
             position: relative;
@@ -832,6 +833,148 @@
             background: #B86B6D;
             border-color: #B86B6D;
             color: #FFFFFF;
+        }
+
+        /* =========================================================
+           10. 메인 공지 팝업 — 크림·베이지·로즈골드 시각 효과
+           - 부드러운 웜톤 백드롭 블러, 아래에서 떠오르며 선명해지는 ease-out 등장
+           - 로즈골드 그라데이션 테두리 + 은은한 오라 호흡, 배지/CTA 절제된 쉬머·호버
+           - prefers-reduced-motion 에서는 모든 모션을 끄고 정적인 프리미엄 톤만 유지
+        ========================================================= */
+        @keyframes noticeFadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes noticeCardRise {
+            0% {
+                opacity: 0;
+                transform: translate3d(0, 30px, 0) scale(0.965);
+                filter: blur(10px);
+            }
+            55% { opacity: 1; }
+            100% {
+                opacity: 1;
+                transform: translate3d(0, 0, 0) scale(1);
+                filter: blur(0);
+            }
+        }
+        @keyframes noticeAuraIn {
+            from { opacity: 0; }
+            to { opacity: 0.78; }
+        }
+        @keyframes noticeAuraBreath {
+            0%, 100% { opacity: 0.6; transform: scale(0.985); }
+            50%      { opacity: 0.9; transform: scale(1.025); }
+        }
+        @keyframes noticeBadgeGlow {
+            0%, 100% { box-shadow: 0 4px 14px rgba(184, 107, 109, 0.28), 0 0 0 0 rgba(197, 160, 89, 0); }
+            50%      { box-shadow: 0 6px 18px rgba(184, 107, 109, 0.38), 0 0 0 5px rgba(197, 160, 89, 0.1); }
+        }
+        @keyframes noticeSheenSweep {
+            0%, 68% { transform: translateX(-140%) skewX(-18deg); opacity: 0; }
+            76%     { opacity: 0.9; }
+            100%    { transform: translateX(240%) skewX(-18deg); opacity: 0; }
+        }
+        .notice-overlay {
+            background: radial-gradient(120% 85% at 50% 12%, rgba(246, 239, 234, 0.2) 0%, rgba(44, 37, 35, 0.44) 52%, rgba(44, 37, 35, 0.64) 100%);
+            -webkit-backdrop-filter: blur(14px) saturate(1.12);
+            backdrop-filter: blur(14px) saturate(1.12);
+        }
+        #site-notice-popup:not(.hidden) {
+            animation: noticeFadeIn 0.36s ease-out both;
+        }
+        .notice-card-wrap {
+            position: relative;
+            width: 100%;
+            max-width: 28rem;
+        }
+        .notice-aura {
+            position: absolute;
+            inset: -20px;
+            z-index: 0;
+            pointer-events: none;
+            border-radius: 44px;
+            background:
+                radial-gradient(58% 55% at 18% 12%, rgba(223, 154, 156, 0.62), transparent 72%),
+                radial-gradient(55% 55% at 84% 16%, rgba(197, 160, 89, 0.5), transparent 74%),
+                radial-gradient(72% 60% at 50% 96%, rgba(246, 239, 234, 0.7), transparent 74%);
+            filter: blur(26px);
+            opacity: 0;
+            will-change: opacity, transform;
+        }
+        #site-notice-popup:not(.hidden) .notice-aura {
+            animation: noticeAuraIn 0.7s ease-out 0.08s both, noticeAuraBreath 6.5s ease-in-out 0.8s infinite;
+        }
+        .notice-card {
+            position: relative;
+            z-index: 1;
+            border: 1.5px solid transparent;
+            background: linear-gradient(#FFFFFF, #FFFCFA) padding-box, linear-gradient(135deg, #DF9A9C 0%, #C5A059 38%, #F6EFEA 64%, #B86B6D 100%) border-box;
+            box-shadow:
+                0 32px 84px -26px rgba(44, 37, 35, 0.52),
+                0 14px 38px -16px rgba(184, 107, 109, 0.36),
+                inset 0 1px 0 rgba(255, 255, 255, 0.9);
+        }
+        #site-notice-popup:not(.hidden) .notice-card {
+            animation: noticeCardRise 0.68s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+        .notice-badge {
+            position: absolute;
+            overflow: hidden;
+            isolation: isolate;
+            animation: noticeBadgeGlow 4.8s ease-in-out infinite;
+        }
+        .notice-badge::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            width: 42%;
+            background: linear-gradient(100deg, transparent 0%, rgba(255, 255, 255, 0.55) 48%, transparent 100%);
+            transform: translateX(-140%) skewX(-18deg);
+            animation: noticeSheenSweep 5.6s ease-in-out infinite;
+            pointer-events: none;
+        }
+        .notice-cta {
+            position: relative;
+            overflow: hidden;
+            isolation: isolate;
+            transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, filter 0.24s ease;
+        }
+        .notice-cta::after {
+            content: "";
+            position: absolute;
+            top: -12%;
+            bottom: -12%;
+            left: 0;
+            width: 38%;
+            z-index: 1;
+            background: linear-gradient(100deg, transparent 0%, rgba(255, 255, 255, 0.5) 48%, rgba(255, 248, 238, 0.32) 62%, transparent 100%);
+            transform: translateX(-160%) skewX(-18deg);
+            animation: noticeSheenSweep 5.2s ease-in-out infinite;
+            pointer-events: none;
+        }
+        .notice-cta:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 18px 32px -14px rgba(184, 107, 109, 0.55);
+            filter: saturate(1.05);
+        }
+        .notice-cta:active { transform: translateY(0) scale(0.985); }
+        .notice-cta:focus-visible { outline: 2px solid #B86B6D; outline-offset: 2px; }
+        .notice-close-btn {
+            transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.18s ease;
+        }
+        .notice-close-btn:hover { transform: translateY(-1px); border-color: rgba(217, 138, 140, 0.7); }
+
+        /* =========================================================
+           11. 렌더링 성능: 화면 밖 상시 애니메이션 일시정지 / 탭 숨김 시 일시정지
+        ========================================================= */
+        .anim-paused *,
+        .anim-paused *::before,
+        .anim-paused *::after,
+        html.page-hidden *,
+        html.page-hidden *::before,
+        html.page-hidden *::after {
+            animation-play-state: paused !important;
         }
 
         /* =========================================================
@@ -922,28 +1065,23 @@
             .spotlight-card::after {
                 transition: none !important;
             }
+            #site-notice-popup,
+            #site-notice-popup .notice-card,
+            #site-notice-popup .notice-aura,
+            #site-notice-popup .notice-badge {
+                animation: none !important;
+            }
+            #site-notice-popup .notice-badge::after,
+            #site-notice-popup .notice-cta::after {
+                display: none !important;
+            }
+            .notice-aura { opacity: 0.55 !important; }
+            .notice-cta,
+            .notice-close-btn { transition: none !important; }
         }
     </style>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        cream: '#FDFBF9',
-                        beige: '#F6EFEA',
-                        blush: '#FCEEEF',
-                        rose: {
-                            DEFAULT: '#D98A8C',
-                            light: '#F4D5D6',
-                            dark: '#B86B6D',
-                        },
-                        champagne: '#C5A059',
-                        charcoal: '#2C2523',
-                    }
-                }
-            }
-        }
-    </script>
+    <!-- Tailwind 유틸리티: CDN 런타임 대신 미리 컴파일한 정적 CSS (커스텀 팔레트 포함, 렌더 블로킹 제거) -->
+    <link rel="stylesheet" href="tailwind.css">
 </head>
 <body class="selection:bg-rose selection:text-white">
 
@@ -961,7 +1099,7 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-2">
             <!-- 로고 -->
             <a href="#" class="flex items-center gap-2.5 group shrink-0">
-                <img src="https://i.postimg.cc/2SgJGswF/melidam-weding-logo-dijain.png" alt="메리담 로고" class="h-11 sm:h-12 w-auto object-contain rounded-xl group-hover:scale-105 transition-transform" onerror="this.src='https://placehold.co/120x48/F6EFEA/B86B6D?text=MARRYDAM'">
+                <img src="https://i.postimg.cc/2SgJGswF/melidam-weding-logo-dijain.png" alt="메리담 로고" decoding="async" class="h-11 sm:h-12 w-auto object-contain rounded-xl group-hover:scale-105 transition-transform" onerror="this.src='https://placehold.co/120x48/F6EFEA/B86B6D?text=MARRYDAM'">
                 <div class="whitespace-nowrap">
                     <span class="neon-sign font-display text-xl sm:text-2xl font-bold tracking-tight text-charcoal block leading-none">메리담</span>
                     <span class="neon-sign-sub text-[10px] tracking-[0.22em] text-rose-dark font-semibold uppercase block mt-0.5">MARRYDAM WEDDING</span>
@@ -1071,14 +1209,12 @@
     <section class="relative min-h-[640px] lg:min-h-[760px] flex items-center overflow-hidden bg-beige">
         <!-- 배경 슬라이드 이미지 컨테이너 -->
         <div id="hero-slider" class="absolute inset-0 z-0">
-            <!-- 슬라이드 1 -->
+            <!-- 슬라이드 1: 첫 화면용이라 즉시 로드 -->
             <div class="hero-slide active absolute inset-0 bg-cover bg-center" style="background-image: url('https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1920&q=85');"></div>
-            <!-- 슬라이드 2 -->
-            <div class="hero-slide inactive absolute inset-0 bg-cover bg-center" style="background-image: url('https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=1920&q=85');"></div>
-            <!-- 슬라이드 3 -->
-            <div class="hero-slide inactive absolute inset-0 bg-cover bg-center" style="background-image: url('https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6?auto=format&fit=crop&w=1920&q=85');"></div>
-            <!-- 슬라이드 4 -->
-            <div class="hero-slide inactive absolute inset-0 bg-cover bg-center" style="background-image: url('https://images.unsplash.com/photo-1520854221256-17451cc331bf?auto=format&fit=crop&w=1920&q=85');"></div>
+            <!-- 슬라이드 2~4: 첫 페인트 이후 유휴 시간에 순차 로드 (초기 이미지 400KB 절약) -->
+            <div class="hero-slide inactive absolute inset-0 bg-cover bg-center" data-bg="url('https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=1920&q=85')"></div>
+            <div class="hero-slide inactive absolute inset-0 bg-cover bg-center" data-bg="url('https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6?auto=format&fit=crop&w=1920&q=85')"></div>
+            <div class="hero-slide inactive absolute inset-0 bg-cover bg-center" data-bg="url('https://images.unsplash.com/photo-1520854221256-17451cc331bf?auto=format&fit=crop&w=1920&q=85')"></div>
             <!-- 밝고 화사한 베이지/핑크 그라데이션 오버레이 (PC/모바일 동일한 가독성 유지) -->
             <div class="absolute inset-0 bg-gradient-to-b lg:bg-gradient-to-r from-[#FDFBF9]/95 via-[#FDFBF9]/88 to-[#FDFBF9]/75 lg:to-[#FDFBF9]/40"></div>
             <div class="absolute inset-0 bg-gradient-to-t from-[#FDFBF9] via-transparent to-transparent"></div>
@@ -1201,7 +1337,7 @@
     </section>
 
     <!-- 실시간 예약/상담 현황 티커 (잘나가는 사이트들의 신뢰도 요소 반영) -->
-    <div class="bg-white border-y border-rose-light/50 py-3.5 overflow-hidden">
+    <div class="anim-scope bg-white border-y border-rose-light/50 py-3.5 overflow-hidden">
         <div class="max-w-7xl mx-auto px-4 flex items-center gap-4">
             <div class="shrink-0 flex items-center gap-2 bg-blush px-3.5 py-1.5 rounded-full text-xs font-bold text-rose-dark">
                 <span class="w-2 h-2 rounded-full bg-rose-dark animate-pulse"></span>
@@ -1349,7 +1485,7 @@
                                     <h4 class="font-bold text-sm mt-0.5">01. 실시간 축의금 · 하객 장부</h4>
                                 </div>
                                 <div class="flex-1 bg-white flex items-center justify-center overflow-hidden">
-                                    <img src="https://i.postimg.cc/cLPjhpmz/silsiganjangbu.png" alt="실시간 디지털 장부 화면" class="w-full h-full object-contain block" onerror="this.src='https://placehold.co/320x520/F6EFEA/B86B6D?text=DIGITAL+LEDGER'">
+                                    <img src="https://i.postimg.cc/cLPjhpmz/silsiganjangbu.png" alt="실시간 디지털 장부 화면" loading="lazy" decoding="async" class="w-full h-full object-contain block" onerror="this.src='https://placehold.co/320x520/F6EFEA/B86B6D?text=DIGITAL+LEDGER'">
                                 </div>
                             </div>
 
@@ -1380,7 +1516,7 @@
 
                                 <!-- 실제 라이브 방송 캡처 화면 (여백 없이 꽉 맞게 표시) -->
                                 <div class="w-full bg-white shrink-0 border-y border-white/10">
-                                    <img src="https://i.postimg.cc/Zqw13wR7/Kakao-Talk-20261116-153055669.png" alt="실시간 스트리밍 화면" class="w-full h-auto block object-contain">
+                                    <img src="https://i.postimg.cc/Zqw13wR7/Kakao-Talk-20261116-153055669.png" alt="실시간 스트리밍 화면" loading="lazy" decoding="async" class="w-full h-auto block object-contain">
                                 </div>
 
                                 <!-- 하단 유튜브 채널 정보 & 액션 버튼 바 -->
@@ -1388,7 +1524,7 @@
                                     <div class="flex items-center justify-between gap-2">
                                         <div class="flex items-center gap-2 min-w-0">
                                             <div class="w-7 h-7 rounded-full bg-gradient-to-tr from-rose-dark to-champagne p-0.5 shrink-0">
-                                                <img src="https://i.postimg.cc/2SgJGswF/melidam-weding-logo-dijain.png" alt="메리담 채널" class="w-full h-full object-cover rounded-full bg-white">
+                                                <img src="https://i.postimg.cc/2SgJGswF/melidam-weding-logo-dijain.png" alt="메리담 채널" loading="lazy" decoding="async" class="w-full h-full object-cover rounded-full bg-white">
                                             </div>
                                             <div class="min-w-0">
                                                 <div class="text-[11px] font-bold text-white truncate flex items-center gap-1">
@@ -1520,7 +1656,7 @@
                                     <h4 class="font-bold text-sm mt-0.5">04. 안심 모바일 전자계약서</h4>
                                 </div>
                                 <div class="flex-1 bg-white flex items-center justify-center overflow-hidden">
-                                    <img src="https://i.postimg.cc/dVgX6bBS/jeonjagyeyagseo.png" alt="전자계약서 화면" class="w-full h-full object-contain block">
+                                    <img src="https://i.postimg.cc/dVgX6bBS/jeonjagyeyagseo.png" alt="전자계약서 화면" loading="lazy" decoding="async" class="w-full h-full object-contain block">
                                 </div>
                             </div>
                         </div>
@@ -2155,7 +2291,7 @@
             <div class="border-t border-rose-light/80 pt-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
                 <div class="space-y-2">
                     <div class="flex items-center gap-3">
-                        <img src="https://i.postimg.cc/2SgJGswF/melidam-weding-logo-dijain.png" alt="메리담 로고" class="h-9 w-auto object-contain rounded-lg">
+                        <img src="https://i.postimg.cc/2SgJGswF/melidam-weding-logo-dijain.png" alt="메리담 로고" loading="lazy" decoding="async" class="h-9 w-auto object-contain rounded-lg">
                         <span class="font-display text-lg font-bold text-charcoal">메리담 (MARRYDAM WEDDING)</span>
                     </div>
                     <div class="text-xs sm:text-sm text-charcoal font-semibold leading-relaxed space-y-1">
@@ -2213,21 +2349,6 @@
         </div>
     </div>
 
-    <!-- 모달 3: 네이버 광고 부정클릭 감지 경고 모달 -->
-    <div id="click-fraud-warning-modal" class="fixed inset-0 z-[70] hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border-2 border-red-600 text-center space-y-4">
-            <div class="w-14 h-14 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center text-2xl mx-auto">
-                <i class="fa-solid fa-triangle-exclamation"></i>
-            </div>
-            <h4 class="font-display text-xl font-bold text-charcoal">비정상 반복 광고 접속이 감지되었습니다</h4>
-            <p class="text-xs sm:text-sm text-charcoal/80 leading-relaxed">
-                메리담은 네이버 검색광고 부정클릭(무효클릭) 방지 보안 시스템을 운영 중입니다. 단시간 반복 클릭 시 IP 및 단말기 고유 지문이 자동 채증되어 네이버 광고주센터 환급 심의 및 업무방해 법적 증빙 자료로 제출됩니다.
-            </p>
-            <div id="fraud-visitor-info" class="bg-red-50 border border-red-200 rounded-2xl p-3.5 text-left text-xs text-charcoal space-y-1"></div>
-            <button onclick="closeClickFraudModal()" class="w-full py-3.5 rounded-xl bg-charcoal text-white text-xs sm:text-sm font-bold">확인했습니다</button>
-        </div>
-    </div>
-
     <!-- 모달 4: [관리자 전용] 네이버 부정클릭 & 해킹 보안 로그 대시보드 -->
     <div id="security-dashboard-modal" class="fixed inset-0 z-[65] hidden bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-3xl w-full max-h-[88vh] flex flex-col overflow-hidden shadow-2xl border-2 border-emerald-600">
@@ -2252,13 +2373,15 @@
     </div>
 
     <!-- 모달 5: 홈페이지 방문자 메인 공지/이벤트 팝업창 (하루동안 보지않기 & 닫기 지원) -->
-    <div id="site-notice-popup" class="fixed inset-0 z-[55] hidden bg-black/55 backdrop-blur-xs flex items-center justify-center p-4">
-        <div class="bg-white rounded-[32px] max-w-md w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border-2 border-rose-light animate-float" style="animation-duration: 6s;">
+    <div id="site-notice-popup" class="notice-overlay fixed inset-0 z-[55] hidden bg-black/55 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="popup-display-title">
+        <div class="notice-card-wrap">
+            <span class="notice-aura" aria-hidden="true"></span>
+            <div class="notice-card bg-white rounded-[32px] w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
             <div class="overflow-y-auto flex-1">
                 <!-- 상단 이미지 영역 (원본 사진 비율 그대로 잘림 없이 자동 맞춤) -->
                 <div id="popup-img-wrap" class="relative w-full bg-cream overflow-hidden flex items-center justify-center">
-                    <img id="popup-display-img" src="https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=900&q=80" alt="메리담 공지 팝업" fetchpriority="high" class="w-full h-auto max-h-[420px] object-contain block" onerror="this.src='https://placehold.co/600x360/F6EFEA/B86B6D?text=MARRYDAM+EVENT'">
-                    <span id="popup-display-badge" class="absolute top-3.5 left-3.5 bg-gradient-to-r from-rose-dark to-champagne text-white text-[11px] font-bold px-3.5 py-1 rounded-full shadow-md">
+                    <img id="popup-display-img" alt="메리담 공지 팝업" decoding="async" fetchpriority="high" class="w-full h-auto max-h-[420px] object-contain block" onerror="this.src='https://placehold.co/600x360/F6EFEA/B86B6D?text=MARRYDAM+EVENT'">
+                    <span id="popup-display-badge" class="notice-badge absolute top-3.5 left-3.5 bg-gradient-to-r from-rose-dark to-champagne text-white text-[11px] font-bold px-3.5 py-1 rounded-full shadow-md">
                         SPECIAL NOTICE
                     </span>
                     <!-- 관리자 상태일 때 바로 수정 버튼 표시 -->
@@ -2278,9 +2401,9 @@
                         대표부부가 직접 케어하는 프리미엄 축의대를 만나보세요.
                     </p>
                     <div class="pt-2">
-                        <a id="popup-display-btn" href="#consult" onclick="closeSitePopup(false)" class="inline-flex items-center justify-center gap-2 w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-rose-dark to-rose hover:from-charcoal hover:to-charcoal text-white font-bold text-sm shadow-lg shadow-rose/25 transition-all">
-                            <span id="popup-display-btn-text">실시간 잔여 일정 · 혜택 상담받기</span>
-                            <i class="fa-solid fa-arrow-right text-xs"></i>
+                        <a id="popup-display-btn" href="#consult" onclick="closeSitePopup(false)" class="notice-cta inline-flex items-center justify-center gap-2 w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-rose-dark to-rose hover:from-charcoal hover:to-charcoal text-white font-bold text-sm shadow-lg shadow-rose/25">
+                            <span id="popup-display-btn-text" class="relative z-[2]">실시간 잔여 일정 · 혜택 상담받기</span>
+                            <i class="fa-solid fa-arrow-right text-xs relative z-[2]"></i>
                         </a>
                     </div>
                 </div>
@@ -2288,14 +2411,15 @@
 
             <!-- 하단: 오늘 하루 보지 않기 | 닫기 바 -->
             <div class="bg-cream px-5 py-3.5 border-t border-beige flex items-center justify-between text-xs font-bold text-charcoal/80 shrink-0">
-                <button type="button" onclick="closeSitePopup(true)" class="hover:text-rose-dark transition-colors flex items-center gap-2 py-1">
+                <button type="button" onclick="closeSitePopup(true)" class="notice-close-btn hover:text-rose-dark transition-colors flex items-center gap-2 py-1 rounded-lg px-2">
                     <i class="fa-regular fa-square-check text-rose-dark text-sm"></i>
                     <span>오늘 하루 보지 않기</span>
                 </button>
-                <button type="button" onclick="closeSitePopup(false)" class="hover:text-charcoal text-charcoal px-3 py-1 rounded-lg bg-beige/80 hover:bg-rose-light/50 transition-colors flex items-center gap-1.5">
+                <button type="button" onclick="closeSitePopup(false)" class="notice-close-btn hover:text-charcoal text-charcoal px-3 py-1 rounded-lg bg-beige/80 hover:bg-rose-light/50 transition-colors flex items-center gap-1.5">
                     <span>닫기</span>
                     <i class="fa-solid fa-xmark"></i>
                 </button>
+            </div>
             </div>
         </div>
     </div>
@@ -2392,7 +2516,7 @@
                     <div id="fld-detail-overlay-text" class="font-display text-white text-2xl sm:text-3xl font-bold leading-snug whitespace-pre-line thumb-text-stroke"></div>
                 </div>
                 <div id="fld-detail-watermark" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 bg-white/85 backdrop-blur-xs px-3 py-1 rounded-full flex items-center gap-1.5 shadow-sm pointer-events-none">
-                    <img src="https://i.postimg.cc/2SgJGswF/melidam-weding-logo-dijain.png" alt="메리담" class="h-4 w-auto object-contain">
+                    <img src="https://i.postimg.cc/2SgJGswF/melidam-weding-logo-dijain.png" alt="메리담" loading="lazy" decoding="async" class="h-4 w-auto object-contain">
                     <span class="font-display text-[11px] font-bold text-charcoal">메리담</span>
                 </div>
                 <button onclick="closeFieldLogDetailModal()" class="absolute top-3.5 right-3.5 w-9 h-9 rounded-full bg-charcoal/75 hover:bg-charcoal text-white flex items-center justify-center shadow">
@@ -2504,11 +2628,49 @@
     </div>
 
     <!-- Firebase SDK 연동 (merrydamhome 프로젝트 설정 및 실시간 DB 동기화) -->
+    <!-- 초기 화면 렌더가 끝난 뒤 유휴 시간에 Firebase SDK를 동적으로 불러와 초기 구동·네트워크 경합을 줄임 -->
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAnalytics, isSupported } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-analytics.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        const FB_BASE = "https://www.gstatic.com/firebasejs/11.6.1/";
+        let initializeApp, getAuth, signInAnonymously, getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot;
+        let app = null, auth = null, db = null, analytics = null;
+        let currentUser = null;
+
+        // 초기 화면이 그려진 뒤 Firebase SDK를 내려받아 초기화한다. 모든 동기화 헬퍼가 이 Promise를 공유한다.
+        let _firebaseReadyPromise = null;
+        function ensureFirebase() {
+            if (_firebaseReadyPromise) return _firebaseReadyPromise;
+            _firebaseReadyPromise = (async () => {
+                const [appMod, authMod, fsMod] = await Promise.all([
+                    import(FB_BASE + 'firebase-app.js'),
+                    import(FB_BASE + 'firebase-auth.js'),
+                    import(FB_BASE + 'firebase-firestore.js')
+                ]);
+                initializeApp = appMod.initializeApp;
+                getAuth = authMod.getAuth;
+                signInAnonymously = authMod.signInAnonymously;
+                getFirestore = fsMod.getFirestore;
+                collection = fsMod.collection;
+                doc = fsMod.doc;
+                setDoc = fsMod.setDoc;
+                deleteDoc = fsMod.deleteDoc;
+                onSnapshot = fsMod.onSnapshot;
+                app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+                return true;
+            })().catch((err) => {
+                _firebaseReadyPromise = null;
+                throw err;
+            });
+            return _firebaseReadyPromise;
+        }
+
+        // 부정클릭 감시가 첫 클라우드 보안 로그 스냅샷을 참고할 수 있도록 준비 신호를 제공
+        let _resolveSecurityLogsReady = null;
+        window.__securityLogsReady = new Promise((resolve) => { _resolveSecurityLogsReady = resolve; });
+        function markSecurityLogsReady() {
+            try { if (_resolveSecurityLogsReady) { const r = _resolveSecurityLogsReady; _resolveSecurityLogsReady = null; r(); } } catch (e) {}
+        }
 
         // Analytics 동적 설정 패치 실패 등 비동기 Unhandled Rejection 방어
         window.addEventListener('unhandledrejection', (event) => {
@@ -2533,23 +2695,19 @@
 
         const appId = 'merrydamhome';
 
-        // Initialize Firebase
-        const app = initializeApp(firebaseConfig);
-        let analytics = null;
-        isSupported().then((yes) => {
-            if (yes && firebaseConfig.measurementId) {
-                try {
-                    analytics = getAnalytics(app);
-                } catch (e) {
-                    console.warn("Analytics init skipped:", e);
-                }
+        // Analytics는 초기 렌더와 실시간 동기화에 영향이 없도록 유휴 시간에 따로 초기화 (SDK도 동적 import)
+        let _analyticsStarted = false;
+        async function initAnalyticsDeferred() {
+            if (_analyticsStarted || !firebaseConfig.measurementId) return;
+            _analyticsStarted = true;
+            try {
+                const aMod = await import(FB_BASE + 'firebase-analytics.js');
+                const yes = await aMod.isSupported();
+                if (yes) analytics = aMod.getAnalytics(app);
+            } catch (e) {
+                console.warn("Analytics init skipped:", e);
             }
-        }).catch(() => {});
-
-        const auth = getAuth(app);
-        const db = getFirestore(app);
-
-        let currentUser = null;
+        }
 
         /* ==========================================================
            공통: 클라우드 저장 실패를 '조용히' 넘기지 않고 알린다
@@ -2616,7 +2774,11 @@
             });
         }
 
+        let _firebaseSyncPromise = null;
         function initFirebaseSync() {
+            if (_firebaseSyncPromise) return _firebaseSyncPromise;
+            _firebaseSyncPromise = (async () => {
+            await ensureFirebase();
             // 익명 로그인은 백그라운드로만 진행한다.
             // (Firestore 규칙이 공개 읽기/쓰기라 인증을 기다릴 필요가 없고, 기다리면 실시간 구독이 그만큼 늦어진다)
             signInAnonymously(auth).then((cred) => { currentUser = cred.user; }).catch((err) => {
@@ -2822,10 +2984,13 @@
                 });
                 if (changed) {
                     window.securityLogs.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+                    if (window.saveSecurityLogsCache) window.saveSecurityLogsCache();
                     if (window.renderSecurityLogs) window.renderSecurityLogs();
                 }
+                markSecurityLogsReady();
             }, (error) => {
                 console.warn("Firestore Security Sync Notice:", error);
+                markSecurityLogsReady();
             });
 
             // 4. 홈페이지 메인 공지 팝업 설정 실시간 클라우드 동기화 (문서 1건 → 항상 클라우드가 기준)
@@ -2988,7 +3153,14 @@
             }, (error) => {
                 console.warn("Firestore Field Records Sync Notice:", error);
             });
+            })().catch((err) => {
+                _firebaseSyncPromise = null;
+                console.warn("Firebase init skipped:", err);
+                markSecurityLogsReady();
+            });
+            return _firebaseSyncPromise;
         }
+        window.startFirebaseSync = initFirebaseSync;
 
         /* ==========================================================
            로컬에만 남아 있던 관리자 편집본을 클라우드로 안전하게 복구
@@ -3058,6 +3230,7 @@
            글로벌 클라우드 저장/삭제 헬퍼 (실패 시 reject → 화면에 안내)
            ========================================================== */
         window.syncFieldLogToCloud = async function(item) {
+            await ensureFirebase();
             const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'fieldRecords', String(item.id));
             let payload = { ...item };
             try {
@@ -3077,12 +3250,14 @@
         };
 
         window.deleteFieldLogFromCloud = async function(id) {
+            await ensureFirebase();
             const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'fieldRecords', String(id));
             await deleteDoc(docRef);
             return true;
         };
 
         window.syncServiceCardsToCloud = async function(items, updatedAt) {
+            await ensureFirebase();
             const list = Array.isArray(items) ? items : [];
             const order = [];
             const lastSynced = window.__lastSyncedCards || {};
@@ -3130,12 +3305,14 @@
         };
 
         window.syncPopupConfigToCloud = async function(cfg) {
+            await ensureFirebase();
             await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'siteConfig', 'mainPopup'), cfg, { merge: true });
             return true;
         };
 
         window.syncSecurityLogToCloud = async function(logItem) {
             try {
+                await ensureFirebase();
                 const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'securityLogs', String(logItem.id));
                 await setDoc(docRef, logItem);
             } catch (e) {
@@ -3144,6 +3321,7 @@
         };
 
         window.syncPostToCloud = async function(post) {
+            await ensureFirebase();
             try {
                 const postToSave = { ...post };
                 delete postToSave.unlocked; // 보안: 잠금 해제 상태는 절대 서버에 저장하지 않음
@@ -3156,6 +3334,7 @@
         };
 
         window.deletePostFromCloud = async function(docKey) {
+            await ensureFirebase();
             try {
                 const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'qnaPosts', String(docKey));
                 await deleteDoc(docRef);
@@ -3165,12 +3344,14 @@
         };
 
         window.syncReviewToCloud = async function(review) {
+            await ensureFirebase();
             const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'reviewsList', String(review.id));
             await setDoc(docRef, review);
             return true;
         };
 
         window.deleteReviewFromCloud = async function(reviewId) {
+            await ensureFirebase();
             const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'reviewsList', String(reviewId));
             await deleteDoc(docRef);
             return true;
@@ -3178,12 +3359,33 @@
 
         // 삭제기록(tombstone) — 지운 후기가 다른 기기에서 다시 살아나지 않게 클라우드에 영구 보관
         window.syncReviewDeletedToCloud = async function(reviewId) {
+            await ensureFirebase();
             const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'reviewsDeleted', String(reviewId));
             await setDoc(docRef, { id: reviewId, deletedAt: Date.now() });
             return true;
         };
 
-        initFirebaseSync();
+        // Firebase SDK 로딩 전에 쌓인 보안 로그가 있으면 모듈 준비 직후 전송
+        if (Array.isArray(window.__pendingSecurityLogs) && window.__pendingSecurityLogs.length) {
+            const pendingLogs = window.__pendingSecurityLogs.splice(0);
+            pendingLogs.forEach((l) => { try { window.syncSecurityLogToCloud(l); } catch (e) {} });
+        }
+
+        // 첫 화면 페인트 이후 유휴 시간에 Firebase 실시간 동기화 시작 (초기 구동 차단 방지)
+        function scheduleFirebaseBootstrap() {
+            const start = () => {
+                try { initFirebaseSync(); } catch (e) { console.warn("Firebase boot skipped:", e); }
+                // Analytics는 실시간 동기화를 시작한 뒤 한 박자 늦게 초기화
+                setTimeout(() => { ensureFirebase().then(initAnalyticsDeferred).catch(() => {}); }, 1800);
+            };
+            const afterPaint = () => {
+                if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 1800 });
+                else setTimeout(start, 500);
+            };
+            if (document.readyState === 'complete') afterPaint();
+            else requestAnimationFrame(() => requestAnimationFrame(afterPaint));
+        }
+        scheduleFirebaseBootstrap();
     </script>
 
     <script>
@@ -3228,7 +3430,13 @@
            0-1-B. 해킹 방지 (XSS 스크립트 무력화 필터 & 도배 방지 Rate-Limiter)
            + 네이버 광고 부정클릭(Click Fraud) 실시간 감지 및 채증 시스템
         ========================================== */
-        window.securityLogs = [];
+        // 보안/부정클릭 로그: 새로고침·오프라인에서도 남도록 로컬 캐시를 먼저 불러오고, 클라우드 스냅샷과 id 기준으로 합친다
+        window.securityLogs = (() => {
+            try {
+                const cached = JSON.parse(localStorage.getItem('merrydam_security_logs_v1') || '[]');
+                return Array.isArray(cached) ? cached : [];
+            } catch (e) { return []; }
+        })();
         let lastFormSubmitTime = 0;
 
         // HTML 안전 이스케이프 유틸리티
@@ -3314,87 +3522,282 @@
             }
         }
 
-        // 방문자 공인 IP 조회 (네이버 부정클릭 환급 증빙용)
-        let visitorIp = "조회중";
-        async function fetchVisitorIp() {
+        // 한국 시각(KST, UTC+9) — 어느 기기·브라우저 시간대에서도 환급 증빙용 시각이 동일하게 남도록 직접 계산
+        function formatKstDateTime(ts) {
             try {
-                const res = await fetch("https://api64.ipify.org?format=json");
-                const data = await res.json();
-                if (data && data.ip) visitorIp = data.ip;
+                const parts = new Intl.DateTimeFormat('ko-KR', {
+                    timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit',
+                    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+                }).formatToParts(new Date(ts)).reduce((acc, p) => { acc[p.type] = p.value; return acc; }, {});
+                return `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}:${parts.second} KST (UTC+9)`;
             } catch (e) {
-                visitorIp = "IP-보호모드";
+                const d = new Date(ts + 9 * 60 * 60 * 1000);
+                return d.toISOString().slice(0, 19).replace('T', ' ') + ' KST (UTC+9)';
             }
         }
 
-        // 보안 및 부정클릭 이벤트 파이어베이스 기록
-        function recordSecurityEvent(type, detail, isSuspicious = false) {
-            const now = new Date();
+        // 방문자 공인 IP 조회 (네이버 부정클릭 환급 증빙용) — 화면을 막지 않도록 타임아웃 있는 백그라운드 조회
+        let visitorIp = "조회중";
+        let visitorIpPromise = null;
+        function fetchVisitorIp(timeoutMs = 2500) {
+            if (visitorIpPromise) return visitorIpPromise;
+            visitorIpPromise = new Promise((resolve) => {
+                let settled = false;
+                const finish = (ip) => {
+                    if (settled) return;
+                    settled = true;
+                    if (ip) visitorIp = ip;
+                    resolve(visitorIp);
+                };
+                let timer = setTimeout(() => finish("IP-조회실패"), timeoutMs);
+                try {
+                    const ctrl = ('AbortController' in window) ? new AbortController() : null;
+                    const abortTimer = setTimeout(() => { try { if (ctrl) ctrl.abort(); } catch (e) {} }, timeoutMs);
+                    fetch("https://api64.ipify.org?format=json", ctrl ? { signal: ctrl.signal, cache: 'no-store' } : { cache: 'no-store' })
+                        .then((res) => res.json())
+                        .then((data) => { clearTimeout(timer); clearTimeout(abortTimer); finish((data && data.ip) ? String(data.ip) : "IP-조회실패"); })
+                        .catch(() => { clearTimeout(timer); clearTimeout(abortTimer); finish("IP-조회실패"); });
+                } catch (e) {
+                    clearTimeout(timer);
+                    finish("IP-조회실패");
+                }
+            });
+            return visitorIpPromise;
+        }
+        function isIpAvailable(ip) {
+            return Boolean(ip) && !/^IP-/.test(String(ip)) && String(ip) !== '조회중';
+        }
+
+        // ── 부정클릭 증빙 수집 도우미(광고 파라미터·기기·화면·로컬 방문 이력) ──
+        const SECURITY_LOG_CACHE_KEY = 'merrydam_security_logs_v1';
+        const VISIT_HISTORY_KEY = 'merrydam_visit_history_v1';
+        const AD_PARAM_KEYS = ['n_keyword', 'n_query', 'n_media', 'NaPm', 'n_ad', 'gclid', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'];
+        function saveSecurityLogsCache() {
+            try {
+                localStorage.setItem(SECURITY_LOG_CACHE_KEY, JSON.stringify((window.securityLogs || []).slice(0, 100)));
+            } catch (e) {}
+        }
+        window.saveSecurityLogsCache = saveSecurityLogsCache;
+        function loadVisitHistory() {
+            try {
+                const arr = JSON.parse(localStorage.getItem(VISIT_HISTORY_KEY) || '[]');
+                return Array.isArray(arr) ? arr : [];
+            } catch (e) { return []; }
+        }
+        function saveVisitHistory(arr) {
+            try { localStorage.setItem(VISIT_HISTORY_KEY, JSON.stringify((arr || []).slice(-200))); } catch (e) {}
+        }
+
+        function collectAdEvidence() {
+            const params = new URLSearchParams(window.location.search);
+            const adParams = {};
+            const urlParams = {};
+            params.forEach((v, k) => {
+                if (v === null || v === '') return;
+                urlParams[k] = String(v).slice(0, 300);
+                if (AD_PARAM_KEYS.includes(k)) adParams[k] = String(v).slice(0, 300);
+            });
+            // 해시(#) 뒤에 광고 파라미터가 붙는 경우도 보조로 수집
+            if (window.location.hash && window.location.hash.indexOf('?') > -1) {
+                new URLSearchParams(window.location.hash.slice(window.location.hash.indexOf('?') + 1)).forEach((v, k) => {
+                    if (AD_PARAM_KEYS.includes(k) && !adParams[k] && v) adParams[k] = String(v).slice(0, 300);
+                });
+            }
+            const nKeyword = adParams.n_keyword || adParams.n_query || '';
+            const isNaverAd = Boolean(nKeyword || adParams.n_media || adParams.NaPm || adParams.n_ad);
+            const isGoogleAd = Boolean(adParams.gclid);
+            const isUtm = Boolean(adParams.utm_source);
+            const isAdTraffic = isNaverAd || isGoogleAd || isUtm;
+            let adSource = '';
+            if (isNaverAd) adSource = 'naver';
+            else if (isGoogleAd) adSource = 'google';
+            else if (isUtm) adSource = 'utm';
+            const adLabel = isNaverAd
+                ? `[네이버광고 유입] 키워드:${nKeyword || '지정안됨'} / 매체:${adParams.n_media || '-'} / NaPm:${adParams.NaPm ? adParams.NaPm.slice(0, 24) + (adParams.NaPm.length > 24 ? '...' : '') : '-'} / n_ad:${adParams.n_ad || '-'}`
+                : (isGoogleAd
+                    ? `[구글광고 유입] gclid:${String(adParams.gclid).slice(0, 24)}... / utm_source:${adParams.utm_source || '-'}`
+                    : (isUtm ? `[UTM 유입] source:${adParams.utm_source || '-'} / medium:${adParams.utm_medium || '-'} / campaign:${adParams.utm_campaign || '-'}` : ''));
+            return { params, adParams, urlParams, nKeyword, isAdTraffic, isNaverAd, isGoogleAd, adSource, adLabel };
+        }
+
+        function collectDeviceEvidence() {
+            const ms = window.screen || {};
+            const nav = window.navigator || {};
+            return {
+                userAgent: nav.userAgent || '',
+                language: nav.language || '',
+                languages: Array.isArray(nav.languages) ? nav.languages.slice(0, 5) : [],
+                platform: nav.platform || '',
+                timezone: (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { return ''; } })(),
+                screen: {
+                    width: ms.width || 0, height: ms.height || 0,
+                    availWidth: ms.availWidth || 0, availHeight: ms.availHeight || 0,
+                    colorDepth: ms.colorDepth || 0,
+                    pixelRatio: window.devicePixelRatio || 1,
+                    orientation: (ms.orientation && ms.orientation.type) || ''
+                },
+                viewport: {
+                    width: window.innerWidth || 0, height: window.innerHeight || 0,
+                    documentClientWidth: document.documentElement ? document.documentElement.clientWidth : 0,
+                    documentClientHeight: document.documentElement ? document.documentElement.clientHeight : 0
+                },
+                device: {
+                    maxTouchPoints: nav.maxTouchPoints || 0,
+                    hardwareConcurrency: nav.hardwareConcurrency || null,
+                    deviceMemory: nav.deviceMemory || null,
+                    cookieEnabled: Boolean(nav.cookieEnabled),
+                    online: nav.onLine !== false
+                }
+            };
+        }
+
+        // 보안 및 부정클릭 이벤트 파이어베이스 기록 (경고 팝업 없이 조용히 증빙만 저장)
+        function recordSecurityEvent(type, detail, isSuspicious = false, extra = {}) {
+            const nowMs = Date.now();
+            const now = new Date(nowMs);
+            const kst = formatKstDateTime(nowMs);
             const logItem = {
-                id: "SEC-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
-                timestamp: Date.now(),
-                timeStr: now.toLocaleString('ko-KR'),
+                id: "SEC-" + nowMs + "-" + Math.floor(Math.random() * 1000),
+                eventKind: extra.eventKind || 'security',
+                timestamp: nowMs,
+                timeStr: kst,
+                kst: kst,
+                isoUtc: now.toISOString(),
+                localTimeStr: now.toLocaleString('ko-KR'),
                 ip: visitorIp,
                 fingerprint: getDeviceFingerprint(),
                 type: type,
                 detail: detail,
                 isSuspicious: isSuspicious,
-                userAgent: navigator.userAgent.slice(0, 90)
+                pageUrl: window.location.href,
+                pathname: window.location.pathname,
+                search: window.location.search || '',
+                hash: window.location.hash || '',
+                referrer: document.referrer || '(직접 유입 / referrer 없음)',
+                ...extra
             };
+            // User-Agent·화면 해상도·뷰포트 등 기기 증빙은 모든 로그에 공통 포함
+            const dev = collectDeviceEvidence();
+            Object.keys(dev).forEach((k) => { if (logItem[k] === undefined) logItem[k] = dev[k]; });
+            logItem.userAgentShort = (logItem.userAgent || '').slice(0, 90);
+
             window.securityLogs.unshift(logItem);
-            if (window.syncSecurityLogToCloud) window.syncSecurityLogToCloud(logItem);
+            window.securityLogs.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+            if (window.securityLogs.length > 200) window.securityLogs.length = 200;
+            saveSecurityLogsCache();
+            if (window.syncSecurityLogToCloud) {
+                window.syncSecurityLogToCloud(logItem);
+            } else {
+                window.__pendingSecurityLogs = window.__pendingSecurityLogs || [];
+                window.__pendingSecurityLogs.push(logItem);
+            }
             renderSecurityLogs();
             return logItem;
         }
 
-        // 네이버 검색광고(n_media, n_keyword, n_ad, NaPm) 및 Google 광고(gclid) 부정클릭 감지
-        let recentVisitTimestamps = [];
-        async function initAdClickFraudGuard() {
-            await fetchVisitorIp();
-            const params = new URLSearchParams(window.location.search);
-            const nKeyword = params.get('n_keyword') || params.get('n_query') || '';
-            const nMedia = params.get('n_media') || '';
-            const naPm = params.get('NaPm') || '';
-            const nAd = params.get('n_ad') || '';
-            const isAdTraffic = Boolean(nKeyword || nMedia || naPm || nAd || params.get('gclid'));
+        // 네이버 검색광고(n_keyword/n_query, n_media, n_ad, NaPm) 및 Google 광고(gclid)·UTM 유입의 반복 접속을 조용히 채증
+        async function runAdClickFraudGuard() {
+            const now = Date.now();
+            const ad = collectAdEvidence();
             const fp = getDeviceFingerprint();
 
-            // 동일 기기/IP의 최근 광고 클릭 횟수 계산 (클라우드 동기화된 로그 기반)
-            const now = Date.now();
-            recentVisitTimestamps.push(now);
+            // IP 조회와 Firestore 보안 로그 첫 스냅샷은 백그라운드에서만 기다린다(화면은 이미 표시됨)
+            try { if (window.startFirebaseSync) window.startFirebaseSync(); } catch (e) {}
+            const ipPromise = fetchVisitorIp(2500).catch(() => visitorIp);
+            const cloudWait = (window.__securityLogsReady && typeof window.__securityLogsReady.then === 'function')
+                ? Promise.race([window.__securityLogsReady, new Promise((r) => setTimeout(r, 2500))])
+                : new Promise((r) => setTimeout(r, 0));
+            await Promise.all([ipPromise, cloudWait]);
+            const measuredAt = Date.now();
 
-            setTimeout(() => {
-                // 최근 1시간 이내 동일 Fingerprint 또는 IP의 접속 횟수 확인
-                const sameVisitorLogs = window.securityLogs.filter(
-                    l => (l.fingerprint === fp || (visitorIp !== "IP-보호모드" && l.ip === visitorIp)) &&
-                         (now - (l.timestamp || 0) < 1000 * 60 * 60)
-                );
+            // 이 기기의 로컬 방문 이력 + 클라우드에 쌓인 보안 로그를 합쳐 최근 1시간 동일 지문/IP 접속을 계산
+            const localHistory = loadVisitHistory().filter((v) => v && typeof v.timestamp === 'number' && v.timestamp < now && (now - v.timestamp) < 48 * 3600 * 1000);
+            const cloudVisits = (window.securityLogs || []).filter((l) => {
+                if (!l || typeof l.timestamp !== 'number' || l.timestamp >= now) return false;
+                const kind = l.eventKind || (/(방문|유입|의심)/.test(String(l.type || '')) ? 'visit' : '');
+                return kind === 'visit';
+            }).map((l) => ({
+                timestamp: l.timestamp,
+                fingerprint: l.fingerprint || '',
+                ip: l.ip || '',
+                isAdTraffic: typeof l.isAdTraffic === 'boolean' ? l.isAdTraffic : /광고/.test(String(l.type || ''))
+            }));
+            const localVisits = localHistory.map((v) => ({
+                timestamp: v.timestamp, fingerprint: v.fingerprint || '', ip: v.ip || '', isAdTraffic: Boolean(v.isAdTraffic)
+            }));
+            const dedup = new Map();
+            [...cloudVisits, ...localVisits].forEach((v) => { dedup.set(String(v.timestamp) + '|' + String(v.fingerprint || ''), v); });
+            const priorVisits = Array.from(dedup.values()).sort((a, b) => a.timestamp - b.timestamp);
 
-                const visitCount = sameVisitorLogs.length + 1;
-                const adLabel = isAdTraffic
-                    ? `[네이버광고 유입] 키워드:${nKeyword || '지정안됨'} / 매체:${nMedia || '-'} / NaPm:${naPm ? naPm.slice(0, 18) + '...' : '-'}`
-                    : `[일반/직접 유입] 정상 방문 (${visitCount}회차)`;
+            const sameVisitorPrior = priorVisits.filter((v) =>
+                v.fingerprint === fp || (isIpAvailable(visitorIp) && v.ip === visitorIp)
+            );
+            const oneHourAgo = now - 60 * 60 * 1000;
+            const inLastHour = sameVisitorPrior.filter((v) => v.timestamp >= oneHourAgo);
+            const inLast24h = sameVisitorPrior.filter((v) => v.timestamp >= now - 24 * 60 * 60 * 1000);
+            const visitCount1h = inLastHour.length + 1;
+            const visitCount24h = inLast24h.length + 1;
+            const prevVisit = sameVisitorPrior.length ? sameVisitorPrior[sameVisitorPrior.length - 1] : null;
+            const secondsSincePrevVisit = prevVisit ? Math.max(0, Math.round((now - prevVisit.timestamp) / 1000)) : null;
 
-                // 광고 유입인데 단시간 3회 이상 반복 클릭하거나, 1시간 내 6회 이상 과도 접속 시 부정클릭 의심 판정
-                const isFraudSuspected = (isAdTraffic && visitCount >= 3) || visitCount >= 6;
+            // 광고 유입 1시간 내 3회 이상 반복 클릭, 또는 1시간 내 6회 이상 과도 접속이면 부정클릭 의심으로 표시(팝업 없음)
+            const suspicionReasons = [];
+            if (ad.isAdTraffic && visitCount1h >= 3) suspicionReasons.push(`광고 유입 1시간 내 ${visitCount1h}회 반복 접속(기준 3회 이상)`);
+            if (visitCount1h >= 6) suspicionReasons.push(`1시간 내 ${visitCount1h}회 과도 접속(기준 6회 이상)`);
+            const isFraudSuspected = suspicionReasons.length > 0;
 
-                const savedLog = recordSecurityEvent(
-                    isFraudSuspected ? "🚨 부정클릭 의심" : (isAdTraffic ? "네이버광고 유입" : "일반 방문"),
-                    `${adLabel} (1시간 내 ${visitCount}회 접속)`,
-                    isFraudSuspected
-                );
+            const detail = `${ad.isAdTraffic ? ad.adLabel : '[일반/직접 유입] 정상 방문'} (1시간 내 ${visitCount1h}회 접속${secondsSincePrevVisit !== null ? `, 직전 접속 ${secondsSincePrevVisit}초 전` : ', 첫 접속'})`;
 
-                if (isFraudSuspected) {
-                    const infoBox = document.getElementById('fraud-visitor-info');
-                    if (infoBox) {
-                        infoBox.innerHTML = `• 감지 IP: <b>${savedLog.ip}</b><br>• 단말기 지문: <b>${savedLog.fingerprint}</b><br>• 누적 접속: <b>단시간 ${visitCount}회 반복 클릭 감지</b><br>• 채증 시각: <b>${savedLog.timeStr}</b>`;
-                    }
-                    document.getElementById('click-fraud-warning-modal').classList.remove('hidden');
+            const savedLog = recordSecurityEvent(
+                isFraudSuspected ? "🚨 부정클릭 의심" : (ad.isAdTraffic ? (ad.isNaverAd ? "네이버광고 유입" : "광고 유입") : "일반 방문"),
+                detail,
+                isFraudSuspected,
+                {
+                    eventKind: 'visit',
+                    isAdTraffic: ad.isAdTraffic,
+                    isNaverAd: ad.isNaverAd,
+                    isGoogleAd: ad.isGoogleAd,
+                    adSource: ad.adSource,
+                    n_keyword: ad.adParams.n_keyword || '',
+                    n_query: ad.adParams.n_query || '',
+                    n_media: ad.adParams.n_media || '',
+                    NaPm: ad.adParams.NaPm || '',
+                    n_ad: ad.adParams.n_ad || '',
+                    gclid: ad.adParams.gclid || '',
+                    utm_source: ad.adParams.utm_source || '',
+                    utm_medium: ad.adParams.utm_medium || '',
+                    utm_campaign: ad.adParams.utm_campaign || '',
+                    adParams: ad.adParams,
+                    urlParams: ad.urlParams,
+                    fullUrl: window.location.href,
+                    adEntryPath: window.location.pathname + (window.location.search || ''),
+                    visitCount1h: visitCount1h,
+                    visitCount24h: visitCount24h,
+                    secondsSincePrevVisit: secondsSincePrevVisit,
+                    prevVisitTimestamp: prevVisit ? prevVisit.timestamp : null,
+                    prevVisitTimeKst: prevVisit ? formatKstDateTime(prevVisit.timestamp) : null,
+                    recentVisitTimesKst: inLastHour.slice(-8).map((v) => formatKstDateTime(v.timestamp)),
+                    suspicionReasons: suspicionReasons,
+                    evidenceMeasuredAtKst: formatKstDateTime(measuredAt)
                 }
-            }, 1200);
+            );
+
+            // 다음 접속 때 직전 접속 간격·누적 횟수를 계산할 수 있도록 이 기기 방문 이력 저장
+            // (클라우드 로그와 타임스탬프가 정확히 같아야 다음 접속에서 중복 집계되지 않음)
+            const nextHistory = localHistory.concat([{ timestamp: savedLog.timestamp, fingerprint: fp, ip: visitorIp, isAdTraffic: ad.isAdTraffic }]).slice(-200);
+            saveVisitHistory(nextHistory);
+            renderSecurityLogs();
+            return savedLog;
         }
 
-        function closeClickFraudModal() {
-            document.getElementById('click-fraud-warning-modal').classList.add('hidden');
+        function initAdClickFraudGuard() {
+            // 화면 렌더를 막지 않도록 첫 페인트 이후 유휴 시간에 조용히 시작 (경고 팝업 없음)
+            const start = () => { runAdClickFraudGuard().catch((e) => console.warn('AdClickFraudGuard skipped:', e)); };
+            if ('requestIdleCallback' in window) {
+                requestIdleCallback(start, { timeout: 1600 });
+            } else {
+                setTimeout(start, 350);
+            }
         }
 
         function openSecurityDashboardModal() {
@@ -3404,6 +3807,39 @@
 
         function closeSecurityDashboardModal() {
             document.getElementById('security-dashboard-modal').classList.add('hidden');
+        }
+
+        function secEsc(v) {
+            return escapeHtml(v === null || typeof v === 'undefined' ? '' : String(v));
+        }
+        function secEvidenceRows(item) {
+            const rows = [];
+            const add = (label, value) => {
+                if (value !== undefined && value !== null && String(value).trim() !== '') rows.push({ label, value: String(value) });
+            };
+            add('한국 시각', item.kst || item.timeStr || '');
+            add('공인 IP', item.ip || '');
+            add('단말기 지문', item.fingerprint || '');
+            if (item.visitCount1h) add('1시간 내 접속', `${item.visitCount1h}회` + (item.visitCount24h ? ` (24시간 ${item.visitCount24h}회)` : ''));
+            if (item.secondsSincePrevVisit !== null && typeof item.secondsSincePrevVisit !== 'undefined') add('직전 접속 간격', `${item.secondsSincePrevVisit}초 전` + (item.prevVisitTimeKst ? ` (${item.prevVisitTimeKst})` : ''));
+            else if (item.eventKind === 'visit') add('직전 접속 간격', '이전 접속 없음(첫 접속)');
+            if (item.fullUrl || item.pageUrl) add('유입 URL', item.pageUrl || item.fullUrl);
+            if (item.adEntryPath && item.adEntryPath !== (item.pageUrl || item.fullUrl)) add('유입 경로', item.adEntryPath);
+            add('Referrer', item.referrer || '(직접 유입)');
+            const adParts = [];
+            [['키워드 n_keyword', item.n_keyword], ['검색어 n_query', item.n_query], ['매체 n_media', item.n_media], ['NaPm', item.NaPm], ['광고 n_ad', item.n_ad], ['gclid', item.gclid], ['utm_source', item.utm_source], ['utm_medium', item.utm_medium], ['utm_campaign', item.utm_campaign]].forEach(([k, v]) => { if (v) adParts.push(`${k}: ${v}`); });
+            if (!adParts.length && item.adParams && typeof item.adParams === 'object') {
+                Object.keys(item.adParams).forEach((k) => { if (item.adParams[k]) adParts.push(`${k}: ${item.adParams[k]}`); });
+            }
+            add('광고 파라미터', adParts.length ? adParts.join(' · ') : (item.isAdTraffic ? '광고 파라미터 일부 누락' : '없음(일반 유입)'));
+            if (item.suspicionReasons && item.suspicionReasons.length) add('의심 사유', item.suspicionReasons.join(' / '));
+            add('User-Agent', item.userAgent || item.userAgentShort || '');
+            if (item.screen) add('화면 해상도', `${item.screen.width}×${item.screen.height} (사용 가능 ${item.screen.availWidth}×${item.screen.availHeight}, DPR ${item.screen.pixelRatio}, ${item.screen.colorDepth}bit)`);
+            if (item.viewport) add('뷰포트', `${item.viewport.width}×${item.viewport.height}`);
+            if (item.language || item.platform) add('언어/플랫폼', [item.language, item.platform].filter(Boolean).join(' / '));
+            if (item.timezone) add('시간대', item.timezone);
+            if (item.device) add('기기 정보', `터치 ${item.device.maxTouchPoints || 0} / CPU ${item.device.hardwareConcurrency || '-'} / RAM ${item.device.deviceMemory || '-'}`);
+            return rows;
         }
 
         function renderSecurityLogs() {
@@ -3425,32 +3861,50 @@
                 return;
             }
 
-            listEl.innerHTML = window.securityLogs.slice(0, 50).map(item => `
-                <div class="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${item.isSuspicious ? 'bg-red-50/80' : 'bg-white'}">
-                    <div class="space-y-1">
-                        <div class="flex items-center gap-2">
-                            <span class="px-2 py-0.5 rounded text-[10px] font-bold ${item.isSuspicious ? 'bg-red-600 text-white' : 'bg-blush text-rose-dark'}">${item.type}</span>
-                            <span class="font-bold text-charcoal">${item.ip}</span>
-                            <span class="text-charcoal/60 font-mono text-[11px]">(${item.fingerprint})</span>
+            listEl.innerHTML = window.securityLogs.slice(0, 50).map(item => {
+                const rowsHtml = secEvidenceRows(item).map(r => `
+                    <div class="flex gap-1.5 leading-snug">
+                        <span class="shrink-0 text-charcoal/50 font-bold min-w-[92px]">${secEsc(r.label)}</span>
+                        <span class="text-charcoal/85 break-all">${secEsc(r.value)}</span>
+                    </div>`).join('');
+                return `
+                <div class="p-3.5 ${item.isSuspicious ? 'bg-red-50/80' : 'bg-white'}">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold ${item.isSuspicious ? 'bg-red-600 text-white' : (item.isAdTraffic ? 'bg-amber-100 text-amber-800' : 'bg-blush text-rose-dark')}">${secEsc(item.type)}</span>
+                            <span class="font-bold text-charcoal">${secEsc(item.ip)}</span>
+                            <span class="text-charcoal/60 font-mono text-[11px]">(${secEsc(item.fingerprint)})</span>
                         </div>
-                        <div class="text-charcoal/80">${item.detail}</div>
+                        <div class="text-[11px] text-charcoal/60">${secEsc(item.kst || item.timeStr)}</div>
                     </div>
-                    <div class="text-right text-[11px] text-charcoal/60 shrink-0">
-                        <div>${item.timeStr}</div>
-                    </div>
-                </div>
-            `).join('');
+                    <div class="text-charcoal/85 mb-2 font-medium break-all">${secEsc(item.detail)}</div>
+                    <div class="grid grid-cols-1 gap-1 text-[11px] bg-cream/70 rounded-xl p-2.5 border border-beige">${rowsHtml}</div>
+                </div>`;
+            }).join('');
         }
         window.renderSecurityLogs = renderSecurityLogs;
 
         function copyNaverRefundReport() {
             const lines = [
                 "[메리담 네이버 검색광고 부정클릭(무효클릭) 환급 신청 증빙 로그]",
-                "출력일시: " + new Date().toLocaleString('ko-KR'),
+                "출력일시: " + formatKstDateTime(Date.now()),
                 "----------------------------------------"
             ];
             window.securityLogs.forEach((l, i) => {
-                lines.push(`${i + 1}. [${l.timeStr}] 유형:${l.type} | IP:${l.ip} | 단말기지문:${l.fingerprint} | 상세:${l.detail}`);
+                lines.push(`${i + 1}. [${l.kst || l.timeStr || ''}] 유형: ${l.type || ''}${l.isSuspicious ? ' (부정클릭 의심)' : ''}`);
+                lines.push(`   · IP: ${l.ip || '-'} | 단말기 지문: ${l.fingerprint || '-'}`);
+                if (l.visitCount1h) lines.push(`   · 1시간 내 접속: ${l.visitCount1h}회${l.visitCount24h ? ` / 24시간 ${l.visitCount24h}회` : ''} | 직전 접속 간격: ${(l.secondsSincePrevVisit === null || typeof l.secondsSincePrevVisit === 'undefined') ? '이전 접속 없음' : l.secondsSincePrevVisit + '초 전'}${l.prevVisitTimeKst ? ` (${l.prevVisitTimeKst})` : ''}`);
+                if (l.suspicionReasons && l.suspicionReasons.length) lines.push(`   · 의심 사유: ${l.suspicionReasons.join(' / ')}`);
+                if (l.pageUrl) lines.push(`   · 유입 URL: ${l.pageUrl}`);
+                if (l.adEntryPath) lines.push(`   · 유입 경로: ${l.adEntryPath}`);
+                lines.push(`   · Referrer: ${l.referrer || '(없음)'}`);
+                const adParts = [];
+                [['n_keyword', l.n_keyword], ['n_query', l.n_query], ['n_media', l.n_media], ['NaPm', l.NaPm], ['n_ad', l.n_ad], ['gclid', l.gclid], ['utm_source', l.utm_source], ['utm_medium', l.utm_medium], ['utm_campaign', l.utm_campaign]].forEach(([k, v]) => { if (v) adParts.push(`${k}=${v}`); });
+                lines.push(`   · 광고 파라미터: ${adParts.length ? adParts.join(' / ') : '없음'}`);
+                if (l.userAgent) lines.push(`   · User-Agent: ${l.userAgent}`);
+                if (l.screen) lines.push(`   · 화면 해상도: ${l.screen.width}×${l.screen.height} (DPR ${l.screen.pixelRatio}, ${l.screen.colorDepth}bit) | 뷰포트: ${l.viewport ? l.viewport.width + '×' + l.viewport.height : '-'}`);
+                if (l.detail) lines.push(`   · 상세: ${l.detail}`);
+                lines.push("");
             });
             const temp = document.createElement('textarea');
             temp.value = lines.join('\n');
@@ -4085,9 +4539,9 @@
                     <div class="${frameClasses}">
                         ${isOriginalFit ? `
                             <!-- 원본 비율 유지 시 여백이 어색하지 않도록 동일 이미지의 은은한 블러 배경 적용 -->
-                            <img src="${escapeHtml(item.img)}" alt="" aria-hidden="true" class="absolute inset-0 w-full h-full object-cover blur-2xl opacity-30 scale-110 pointer-events-none">
+                            <img src="${escapeHtml(item.img)}" alt="" aria-hidden="true" loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-cover blur-2xl opacity-30 scale-110 pointer-events-none">
                         ` : ''}
-                        <img id="srv-img-${idx}" src="${escapeHtml(item.img)}" alt="${escapeHtml(item.title)}" class="${imgClasses}" onerror="this.src='https://placehold.co/600x400/F6EFEA/B86B6D?text=MARRYDAM'">
+                        <img id="srv-img-${idx}" src="${escapeHtml(item.img)}" alt="${escapeHtml(item.title)}" loading="lazy" decoding="async" class="${imgClasses}" onerror="this.src='https://placehold.co/600x400/F6EFEA/B86B6D?text=MARRYDAM'">
                         <span contenteditable="${isCustomMode}" oninput="updateServiceTextDebounced(${idx}, 'badge', this.innerText)" onblur="updateServiceText(${idx}, 'badge', this.innerText)" class="absolute top-3.5 left-3.5 z-30 bg-white/95 backdrop-blur text-rose-dark text-[11px] font-bold px-3 py-1 rounded-full shadow-sm ${isCustomMode ? 'ring-1 ring-rose outline-none' : ''}">
                             ${escapeHtml(item.badge)}
                         </span>
@@ -4312,9 +4766,9 @@
                         <!-- 1:1 정사각형 썸네일 카드 -->
                         <div onclick="openFieldLogDetailModal('${escapeHtml(item.id)}')" class="relative w-full aspect-square rounded-2xl overflow-hidden bg-[#F8F3EF] border border-rose-light/60 shadow-sm group-hover:shadow-xl transition-all cursor-pointer flex items-center justify-center">
                             ${isOriginal ? `
-                                <img src="${escapeHtml(item.img)}" alt="" aria-hidden="true" class="absolute inset-0 w-full h-full object-cover blur-2xl opacity-30 scale-110 pointer-events-none">
+                                <img src="${escapeHtml(item.img)}" alt="" aria-hidden="true" loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-cover blur-2xl opacity-30 scale-110 pointer-events-none">
                             ` : ''}
-                            <img src="${escapeHtml(item.img)}" alt="${escapeHtml(item.title)}" class="${imgClass}" onerror="this.src='https://placehold.co/600x600/F6EFEA/B86B6D?text=MARRYDAM+LOG'">
+                            <img src="${escapeHtml(item.img)}" alt="${escapeHtml(item.title)}" loading="lazy" decoding="async" class="${imgClass}" onerror="this.src='https://placehold.co/600x600/F6EFEA/B86B6D?text=MARRYDAM+LOG'">
 
                             ${hasOverlay ? `
                                 <div class="absolute inset-0 z-10 bg-gradient-to-b from-black/15 via-black/20 to-black/30 flex items-center justify-center p-3 sm:p-5 text-center pointer-events-none">
@@ -4326,7 +4780,7 @@
 
                             ${item.showWatermark ? `
                                 <div class="absolute bottom-2.5 sm:bottom-3.5 left-1/2 -translate-x-1/2 z-10 bg-white/85 backdrop-blur-xs px-2.5 py-1 rounded-full flex items-center gap-1 shadow-xs pointer-events-none">
-                                    <img src="https://i.postimg.cc/2SgJGswF/melidam-weding-logo-dijain.png" alt="메리담" class="h-3.5 sm:h-4 w-auto object-contain">
+                                    <img src="https://i.postimg.cc/2SgJGswF/melidam-weding-logo-dijain.png" alt="메리담" loading="lazy" decoding="async" class="h-3.5 sm:h-4 w-auto object-contain">
                                     <span class="font-display text-[10px] sm:text-xs font-bold text-charcoal">메리담</span>
                                 </div>
                             ` : ''}
@@ -4573,7 +5027,28 @@
             "🤍 양가 부모님과 신랑·신부님이 가장 신뢰하는 메리담"
         ];
 
+        // 히어로 슬라이드 2~4 배경은 첫 화면 이후 유휴 시간에 순차 로드 (슬라이드 전환 시엔 즉시 로드)
+        function loadDeferredHeroSlideBg(index) {
+            const slide = heroSlides[index];
+            if (!slide) return;
+            const bg = slide.getAttribute('data-bg');
+            if (bg && !slide.style.backgroundImage) {
+                slide.style.backgroundImage = bg;
+                slide.removeAttribute('data-bg');
+            }
+        }
+        function loadDeferredHeroSlides() {
+            for (let i = 1; i < heroSlides.length; i++) loadDeferredHeroSlideBg(i);
+        }
+        function scheduleHeroSlidePreload() {
+            if ('requestIdleCallback' in window) requestIdleCallback(loadDeferredHeroSlides, { timeout: 3500 });
+            else setTimeout(loadDeferredHeroSlides, 1500);
+        }
+        if (document.readyState === 'complete') scheduleHeroSlidePreload();
+        else window.addEventListener('load', scheduleHeroSlidePreload, { once: true });
+
         function setHeroSlide(index) {
+            loadDeferredHeroSlideBg(index);
             heroSlides[currentHeroSlide].classList.remove('active');
             heroSlides[currentHeroSlide].classList.add('inactive');
             heroDots[currentHeroSlide].className = "w-2 h-2 rounded-full bg-rose-light transition-all";
@@ -4587,6 +5062,7 @@
         }
 
         setInterval(() => {
+            if (document.hidden) return; // 백그라운드 탭에서는 불필요한 전환·페인트 생략
             let next = (currentHeroSlide + 1) % heroSlides.length;
             setHeroSlide(next);
         }, 4500);
@@ -4644,6 +5120,7 @@
         }
 
         setInterval(() => {
+            if (document.hidden) return; // 백그라운드 탭에서는 불필요한 전환·페인트 생략
             nextPhoneSlide();
         }, 5000);
 
@@ -6079,7 +6556,27 @@
             }, { passive: true });
         }
 
-        // 초기 렌더링 실행 (이미지 로딩 완료를 기다리는 onload 대신 DOM 파싱 직후 실행 → 체감 속도 개선)
+        // 렌더링 성능 가드: 화면 밖 섹션의 상시 CSS 애니메이션(쉬머·회전 빔·마퀴 등)을 일시정지하고
+        // 탭이 백그라운드일 때 모든 애니메이션을 멈춰 스크롤·초기 반응성을 높인다.
+        function initPerformanceGuards() {
+            if ('IntersectionObserver' in window) {
+                const scopes = Array.from(document.querySelectorAll('section, footer, .anim-scope'));
+                const io = new IntersectionObserver((entries) => {
+                    entries.forEach((entry) => {
+                        if (entry.isIntersecting) entry.target.classList.remove('anim-paused');
+                        else entry.target.classList.add('anim-paused');
+                    });
+                }, { rootMargin: '120px 0px', threshold: 0.01 });
+                scopes.forEach((el) => { el.classList.add('anim-paused'); io.observe(el); });
+            }
+            const syncHidden = () => {
+                try { document.documentElement.classList.toggle('page-hidden', document.hidden); } catch (e) {}
+            };
+            document.addEventListener('visibilitychange', syncHidden);
+            syncHidden();
+        }
+
+        // 초기 렌더링 실행 (스크립트가 </body> 직전이라 필요한 DOM은 이미 파싱됨 → Firebase 모듈·이미지 로딩을 기다리지 않고 즉시 실행)
         function initPageRendering() {
             checkAndShowSitePopup();   // 팝업은 첫 화면에서 가장 먼저, 지연 없이 표시
             renderDynamicLiveTicker();
@@ -6094,14 +6591,14 @@
             } catch (e) {}
             initHeroDock();
             initPackageAccordion();
-            initLavaLamp();
+            initPerformanceGuards();
+            // 푸터 배경 캔버스(용암 램프)는 화면 밖이므로 첫 페인트 이후 유휴 시간에 초기화
+            const startLava = () => { try { initLavaLamp(); } catch (e) {} };
+            if ('requestIdleCallback' in window) requestIdleCallback(startLava, { timeout: 2500 });
+            else setTimeout(startLava, 800);
             initAdClickFraudGuard();
         }
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', initPageRendering);
-        } else {
-            initPageRendering();
-        }
+        initPageRendering();
     </script>
 </body>
 </html>
