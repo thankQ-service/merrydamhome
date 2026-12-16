@@ -496,34 +496,39 @@
             .pkg-flex { flex-direction: column; }
             .pkg-card { flex: 0 0 auto; }
         }
+        /* 패키지 상세 펼침 버튼 — 카드 하단 중앙 정렬 (반짝이 점 없음) */
         .pkg-toggle {
-            display: inline-flex;
+            display: flex;
             align-items: center;
-            gap: 0.4rem;
-            margin: 0 auto 0 0;
-            padding: 0.55rem 0.95rem;
+            justify-content: center;
+            gap: 0.45rem;
+            width: 100%;
+            max-width: 320px;
+            margin: 1.25rem auto 0;
+            padding: 0.8rem 1.15rem;
             border-radius: 9999px;
-            border: 1px dashed rgba(217, 138, 140, 0.6);
-            background: rgba(252, 238, 239, 0.7);
+            border: 1px solid rgba(217, 138, 140, 0.85);
+            background: linear-gradient(180deg, #FFFFFF 0%, #FCEEEF 100%);
             color: #B86B6D;
-            font-size: 0.72rem;
+            font-size: 0.78rem;
             font-weight: 800;
             line-height: 1.2;
-            transition: background-color 0.25s ease, border-color 0.25s ease;
+            letter-spacing: -0.01em;
+            cursor: pointer;
+            box-shadow: 0 10px 20px -14px rgba(184, 107, 109, 0.75), inset 0 0 0 1px rgba(255, 255, 255, 0.75);
+            transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, transform 0.18s ease;
         }
-        .pkg-toggle:hover { background: #FCEEEF; border-color: #D98A8C; }
-        .pkg-toggle-dot {
-            width: 6px;
-            height: 6px;
-            border-radius: 9999px;
-            background: #D98A8C;
-            box-shadow: 0 0 0 0 rgba(217, 138, 140, 0.55);
-            animation: pkgDotPulse 2.4s ease-out infinite;
+        .pkg-toggle:hover {
+            background: #FCEEEF;
+            border-color: #D98A8C;
+            box-shadow: 0 12px 24px -14px rgba(184, 107, 109, 0.9), inset 0 0 0 1px rgba(255, 255, 255, 0.8);
         }
-        @keyframes pkgDotPulse {
-            0%   { box-shadow: 0 0 0 0 rgba(217, 138, 140, 0.5); }
-            70%  { box-shadow: 0 0 0 7px rgba(217, 138, 140, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(217, 138, 140, 0); }
+        .pkg-toggle:active { transform: scale(0.985); }
+        .pkg-toggle:focus-visible { outline: 2px solid #B86B6D; outline-offset: 2px; }
+        .pkg-toggle-label { white-space: nowrap; }
+        .pkg-card.is-open .pkg-toggle {
+            background: linear-gradient(180deg, #FCEEEF 0%, #F7DCDD 100%);
+            border-color: #B86B6D;
         }
         .pkg-chevron { transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
         .pkg-card.is-open .pkg-chevron { transform: rotate(180deg); }
@@ -731,6 +736,105 @@
         }
 
         /* =========================================================
+           9-B. 내 예상 혜택가 계산기 — 숨 쉬는 오라(Aura) 발광 카드
+           - 샴페인(#C5A059) · 로즈골드(#D98A8C · #B86B6D) 톤
+           - ::before / ::after 레이어가 천천히 호흡하며 은은한 빛을 머금음
+        ========================================================= */
+        .calc-aura-card {
+            position: relative;
+            isolation: isolate;
+            background-image: linear-gradient(170deg, #FFFFFF 0%, #FFF9F6 52%, #FFF6F7 100%);
+            box-shadow: 0 18px 40px -24px rgba(184, 107, 109, 0.42), 0 0 0 1px rgba(217, 138, 140, 0.3), inset 0 0 0 1px rgba(255, 255, 255, 0.75);
+            animation: calcAuraHalo 9s ease-in-out infinite;
+        }
+        .calc-aura-card > * {
+            position: relative;
+            z-index: 2;
+        }
+        .calc-aura-card::before,
+        .calc-aura-card::after {
+            content: "";
+            position: absolute;
+            z-index: 0;
+            pointer-events: none;
+            border-radius: 9999px;
+            filter: blur(28px);
+            opacity: 0.45;
+            will-change: opacity, transform;
+        }
+        .calc-aura-card::before {
+            inset: -16% -8% 46% -8%;
+            background: radial-gradient(58% 62% at 50% 50%, rgba(217, 138, 140, 0.6) 0%, rgba(217, 138, 140, 0.22) 46%, rgba(217, 138, 140, 0) 74%);
+            animation: calcAuraBreath 8s ease-in-out infinite;
+        }
+        .calc-aura-card::after {
+            inset: 44% -10% -18% -10%;
+            background: radial-gradient(58% 62% at 50% 50%, rgba(197, 160, 89, 0.46) 0%, rgba(197, 160, 89, 0.16) 48%, rgba(197, 160, 89, 0) 76%);
+            animation: calcAuraBreath 8s ease-in-out infinite 2.6s;
+        }
+        @keyframes calcAuraBreath {
+            0%, 100% { opacity: 0.3; transform: scale(0.96); }
+            50%      { opacity: 0.78; transform: scale(1.05); }
+        }
+        @keyframes calcAuraHalo {
+            0%, 100% {
+                box-shadow: 0 16px 34px -26px rgba(184, 107, 109, 0.36), 0 0 0 1px rgba(217, 138, 140, 0.26), inset 0 0 0 1px rgba(255, 255, 255, 0.75);
+            }
+            50% {
+                box-shadow: 0 24px 52px -24px rgba(197, 160, 89, 0.52), 0 0 0 1px rgba(217, 138, 140, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.9);
+            }
+        }
+
+        /* 금액 숫자 롤링 & 프라이버시 블러 */
+        .calc-price {
+            display: inline-flex;
+            align-items: baseline;
+            justify-content: flex-end;
+            min-width: 6.6em;
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+            font-feature-settings: "tnum" 1;
+            letter-spacing: -0.01em;
+            transition: filter 0.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
+            will-change: filter;
+        }
+        .calc-price.is-privacy-blurred {
+            filter: blur(8px);
+            opacity: 0.82;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .calc-price.is-rolling {
+            animation: calcPriceRoll 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        @keyframes calcPriceRoll {
+            0%   { transform: translateY(5px); opacity: 0.45; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+        .calc-privacy-btn {
+            width: 30px;
+            height: 30px;
+            flex: 0 0 auto;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 9999px;
+            border: 1px solid rgba(217, 138, 140, 0.6);
+            background: #FFF9F6;
+            color: #B86B6D;
+            cursor: pointer;
+            transition: background-color 0.22s ease, color 0.22s ease, border-color 0.22s ease, transform 0.16s ease;
+        }
+        .calc-privacy-btn:hover { background: #FCEEEF; color: #8F4F51; }
+        .calc-privacy-btn:active { transform: scale(0.93); }
+        .calc-privacy-btn:focus-visible { outline: 2px solid #B86B6D; outline-offset: 2px; }
+        .calc-privacy-btn[aria-pressed="true"] {
+            background: #B86B6D;
+            border-color: #B86B6D;
+            color: #FFFFFF;
+        }
+
+        /* =========================================================
            공통 접근성 & 모바일 터치 안전 대체 (Touch & Reduced Motion)
         ========================================================= */
         @media (hover: none), (pointer: coarse) {
@@ -761,8 +865,7 @@
             .shimmer-text,
             .shimmer-text-ink,
             .shimmer-text-light,
-            .shimmer-text-dark,
-            .pkg-toggle-dot {
+            .shimmer-text-dark {
                 animation: none !important;
                 opacity: 1 !important;
             }
@@ -786,6 +889,15 @@
             .calc-pkg-extra {
                 transition: none !important;
             }
+            .calc-aura-card,
+            .calc-aura-card::before,
+            .calc-aura-card::after,
+            .calc-price {
+                animation: none !important;
+                transition: none !important;
+            }
+            .calc-aura-card::before { opacity: 0.42; }
+            .calc-aura-card::after { opacity: 0.3; }
             .pkg-flex:hover .pkg-card,
             .pkg-flex .pkg-card:hover {
                 flex-grow: 1 !important;
@@ -977,7 +1089,6 @@
             <div class="grid lg:grid-cols-12 gap-10 items-center">
                 <div class="lg:col-span-7 space-y-6">
                     <div class="inline-flex items-center gap-2 bg-white/90 backdrop-blur border border-rose-light px-4 py-2 rounded-full shadow-sm">
-                        <span class="w-2 h-2 rounded-full bg-rose animate-ping"></span>
                         <span class="text-xs sm:text-sm font-bold text-rose-dark">소중한 가족도 온전히 축복만 누리는 결혼식</span>
                     </div>
 
@@ -1517,7 +1628,6 @@
                         </ul>
                         <!-- 클릭하면 펼쳐지는 상세 아코디언 갤러리 (2인 1조) -->
                         <button type="button" class="pkg-toggle" aria-expanded="false" aria-controls="pkg-detail-30">
-                            <span class="pkg-toggle-dot" aria-hidden="true"></span>
                             <i class="fa-solid fa-layer-group text-[11px]"></i>
                             <span class="pkg-toggle-label">클릭하여 상세 보기</span>
                             <i class="fa-solid fa-chevron-down pkg-chevron text-[10px]"></i>
@@ -1581,7 +1691,6 @@
                         </ul>
                         <!-- 클릭하면 펼쳐지는 상세 아코디언 갤러리 (4인 2조) -->
                         <button type="button" class="pkg-toggle" aria-expanded="false" aria-controls="pkg-detail-55">
-                            <span class="pkg-toggle-dot" aria-hidden="true"></span>
                             <i class="fa-solid fa-layer-group text-[11px]"></i>
                             <span class="pkg-toggle-label">클릭하여 상세 보기</span>
                             <i class="fa-solid fa-chevron-down pkg-chevron text-[10px]"></i>
@@ -1669,7 +1778,7 @@
                 </div>
 
                 <!-- 우측: 내 예상 혜택가 계산기 (요청하신 3가지 체크 옵션만 노출) -->
-                <div class="lg:col-span-5 bg-white p-6 sm:p-8 rounded-3xl border-2 border-rose shadow-lg flex flex-col justify-between">
+                <div class="calc-aura-card lg:col-span-5 bg-white p-6 sm:p-8 rounded-3xl border-2 border-rose flex flex-col justify-between">
                     <div>
                         <div class="flex items-center justify-between mb-4">
                             <h4 class="font-display text-lg font-bold text-charcoal">🧮 내 예상 혜택가 계산기</h4>
@@ -1725,13 +1834,18 @@
                         </div>
                     </div>
 
-                    <div class="mt-5 pt-4 border-t border-beige flex items-center justify-between">
-                        <div>
+                    <div class="mt-5 pt-4 border-t border-beige flex items-end justify-between gap-3">
+                        <div class="min-w-0">
                             <span class="text-xs text-charcoal/70 block">총 즉시 할인 금액: <b id="calc-discount-total" class="text-rose-dark">-20,000원</b></span>
                             <span class="text-xs font-bold text-charcoal">예상 최종 결제금액</span>
                         </div>
-                        <div id="calc-final-price" class="font-display text-2xl sm:text-3xl font-bold text-rose-dark">
-                            280,000원
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button type="button" id="calc-privacy-toggle" onclick="toggleCalcPrivacy()" class="calc-privacy-btn" aria-pressed="false" aria-label="금액 가리기 켜기" title="금액 가리기">
+                                <i id="calc-privacy-icon" class="fa-solid fa-eye text-[13px]"></i>
+                            </button>
+                            <div id="calc-final-price" class="calc-price font-display text-2xl sm:text-3xl font-bold text-rose-dark">
+                                280,000원
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -2576,11 +2690,49 @@
             });
 
             // 2. 실시간 고객 후기 클라우드 동기화 (후기 1건 = 문서 1건 → 용량 제한 없음)
+            //    · Firestore를 단일 진실 원본으로 삼는다 (로컬 캐시가 지운 후기를 되살리지 않도록)
+            //    · 삭제는 reviewsDeleted(삭제기록) 컬렉션에 남겨 모든 기기에서 영구 반영한다
             const revColRef = collection(db, 'artifacts', appId, 'public', 'data', 'reviewsList');
             onSnapshot(revColRef, (snapshot) => {
-                let changed = false;
                 const deletedRevSet = window.getDeletedReviewIds ? window.getDeletedReviewIds() : new Set();
+                const isServerSnapshot = snapshot.metadata && !snapshot.metadata.fromCache;
 
+                // (a) 최초 서버 스냅샷: 클라우드 목록으로 화면을 통째로 교체 (삭제된 후기 부활 차단)
+                if (!window.__reviewsServerSyncDone && isServerSnapshot) {
+                    window.__reviewsServerSyncDone = true;
+                    const cloudList = [];
+                    snapshot.forEach((d) => {
+                        const dd = d.data();
+                        if (!dd) return;
+                        const key = String((typeof dd.id !== 'undefined' && dd.id !== null) ? dd.id : d.id);
+                        if (deletedRevSet.has(key)) return;
+                        cloudList.push({ ...dd, id: (typeof dd.id !== 'undefined' && dd.id !== null) ? dd.id : d.id });
+                    });
+                    const pending = (window.getPendingReviews ? window.getPendingReviews() : [])
+                        .filter((r) => r && r.id !== undefined && r.id !== null && !deletedRevSet.has(String(r.id)));
+                    const merged = [];
+                    pending.forEach((r) => merged.push(r));
+                    cloudList.forEach((r) => {
+                        if (!merged.some((p) => String(p.id) === String(r.id))) merged.push(r);
+                    });
+                    if (window.sortReviews) window.sortReviews(merged);
+                    const list = window.reviewsList || [];
+                    list.length = 0;
+                    merged.forEach((r) => list.push(r));
+                    if (window.saveReviewsToLocal) window.saveReviewsToLocal();
+                    if (!(window.isReviewEditing && window.isReviewEditing())) window.renderReviews();
+                    // 아직 못 올라간 내가 쓴 후기는 재전송
+                    pending.forEach((r) => {
+                        if (!window.syncReviewToCloud) return;
+                        window.syncReviewToCloud(r).then(() => {
+                            if (window.removePendingReview) window.removePendingReview(r.id);
+                        }).catch(() => {});
+                    });
+                    return;
+                }
+
+                // (b) 이후 변경분만 증분 반영 (실시간 작성·수정·삭제)
+                let changed = false;
                 snapshot.docChanges().forEach((change) => {
                     const data = change.doc.data();
                     if (!data) return;
@@ -2597,49 +2749,61 @@
                         }
                     } else if (idx > -1) {
                         const existing = list[idx];
-                        if (!existing.updatedAt || (data.updatedAt && data.updatedAt >= existing.updatedAt)) {
+                        if (!existing.updatedAt || !data.updatedAt || data.updatedAt >= existing.updatedAt) {
                             list[idx] = { ...existing, ...data };
                             changed = true;
                         }
                     } else {
-                        list.unshift(data);
+                        list.push(data);
                         changed = true;
                     }
                 });
                 if (changed) {
+                    if (window.sortReviews) window.sortReviews(window.reviewsList || []);
                     if (window.saveReviewsToLocal) window.saveReviewsToLocal();
                     if (!(window.isReviewEditing && window.isReviewEditing())) window.renderReviews();
                 }
-
-                // 이 기기 로컬에만 남아 있던 후기(수정본·직접 작성본)를 1회 클라우드로 백필
-                if (!window.__reviewsBackfillDone && snapshot.metadata && !snapshot.metadata.fromCache) {
-                    window.__reviewsBackfillDone = true;
-                    try {
-                        const cloudById = new Map();
-                        snapshot.forEach((d) => {
-                            const dd = d.data() || {};
-                            if (dd.id !== undefined && dd.id !== null) cloudById.set(String(dd.id), dd);
-                        });
-                        (window.reviewsList || []).forEach((r) => {
-                            if (!r || r.id === undefined || r.id === null) return;
-                            const key = String(r.id);
-                            if (deletedRevSet.has(key)) return;
-                            const cloud = cloudById.get(key);
-                            if (!cloud) {
-                                // updatedAt이 있는 항목 = 사용자가 직접 작성·수정한 후기 (기본 mock 후기 제외)
-                                if (r.updatedAt && window.syncReviewToCloud) {
-                                    window.syncReviewToCloud(r).catch((err) => window.reportCloudSaveError('고객 후기 백필', err));
-                                }
-                            } else if (r.updatedAt && (!cloud.updatedAt || r.updatedAt > cloud.updatedAt) && window.syncReviewToCloud) {
-                                window.syncReviewToCloud(r).catch((err) => window.reportCloudSaveError('고객 후기 백필', err));
-                            }
-                        });
-                    } catch (e) {
-                        console.warn("Local reviews backfill skipped:", e);
-                    }
-                }
             }, (error) => {
                 console.warn("Firestore Reviews Sync Notice:", error);
+            });
+
+            // 2-B. 후기 삭제기록(tombstone) 실시간 구독 → 어디서 지웠든 모든 기기에서 영구 삭제
+            const revDeletedColRef = collection(db, 'artifacts', appId, 'public', 'data', 'reviewsDeleted');
+            onSnapshot(revDeletedColRef, (snapshot) => {
+                const set = new Set();
+                snapshot.forEach((d) => {
+                    const dd = d.data() || {};
+                    const key = String((typeof dd.id !== 'undefined' && dd.id !== null) ? dd.id : d.id);
+                    set.add(key);
+                });
+                window.__cloudDeletedReviewIds = set;
+                if (window.applyReviewTombstones) window.applyReviewTombstones();
+            }, (error) => {
+                console.warn("Firestore Review Tombstone Notice:", error);
+            });
+
+            // 2-C. 기본 샘플 후기 1회성 시드 (meta 문서가 있으면 다시 심지 않는다 → 지운 샘플의 부활 방지)
+            const revMetaRef = doc(db, 'artifacts', appId, 'public', 'data', 'reviewsMeta', 'state');
+            onSnapshot(revMetaRef, (snap) => {
+                if (snap.exists() || window.__reviewsSeedStarted) return;
+                window.__reviewsSeedStarted = true;
+                (async () => {
+                    try {
+                        const samples = window.defaultReviewsList || [];
+                        const deleted = window.getDeletedReviewIds ? window.getDeletedReviewIds() : new Set();
+                        const now = Date.now();
+                        for (const s of samples) {
+                            if (deleted.has(String(s.id))) continue;
+                            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'reviewsList', String(s.id)), s);
+                        }
+                        await setDoc(revMetaRef, { seededAt: now, version: 2 });
+                    } catch (e) {
+                        window.__reviewsSeedStarted = false;
+                        console.warn("Review seed skipped:", e);
+                    }
+                })();
+            }, (error) => {
+                console.warn("Firestore Review Meta Notice:", error);
             });
 
             // 3. 네이버 광고 부정클릭 & 해킹 방어 로그 실시간 동기화
@@ -3009,6 +3173,13 @@
         window.deleteReviewFromCloud = async function(reviewId) {
             const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'reviewsList', String(reviewId));
             await deleteDoc(docRef);
+            return true;
+        };
+
+        // 삭제기록(tombstone) — 지운 후기가 다른 기기에서 다시 살아나지 않게 클라우드에 영구 보관
+        window.syncReviewDeletedToCloud = async function(reviewId) {
+            const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'reviewsDeleted', String(reviewId));
+            await setDoc(docRef, { id: reviewId, deletedAt: Date.now() });
             return true;
         };
 
@@ -4481,6 +4652,7 @@
         ========================================== */
         const REVIEWS_STORAGE_KEY = 'merrydam_reviews_v1';
         const REVIEWS_DELETED_KEY = 'merrydam_reviews_deleted_v1';
+        const REVIEWS_PENDING_KEY = 'merrydam_reviews_pending_v1';
 
         const defaultReviewsList = [
             {
@@ -4527,36 +4699,113 @@
             }
         ];
 
-        function getDeletedReviewIds() {
+        // 기본 샘플 후기에는 고정 정렬값을 부여한다 (기기마다 순서가 달라지지 않도록)
+        defaultReviewsList.forEach((r, i) => {
+            if (!r.createdAt) r.createdAt = 1700000000000 - i * 1000;
+        });
+        window.defaultReviewsList = defaultReviewsList;
+
+        /* 삭제된 후기 ID = 이 기기 로컬 기록 + 클라우드 삭제기록(Firestore reviewsDeleted)의 합집합
+           → 어느 기기에서 지웠든 모든 기기에서 다시 살아나지 않는다 */
+        function getLocalDeletedReviewIds() {
             try {
                 const raw = localStorage.getItem(REVIEWS_DELETED_KEY);
                 if (raw) return new Set(JSON.parse(raw).map(String));
             } catch (e) {}
             return new Set();
         }
+
+        function getDeletedReviewIds() {
+            const set = getLocalDeletedReviewIds();
+            const cloud = window.__cloudDeletedReviewIds;
+            if (cloud && cloud.forEach) cloud.forEach((id) => set.add(String(id)));
+            return set;
+        }
         window.getDeletedReviewIds = getDeletedReviewIds;
 
-        function markReviewDeleted(id) {
-            const set = getDeletedReviewIds();
-            set.add(String(id));
+        function saveDeletedReviewIds(set) {
             try {
-                localStorage.setItem(REVIEWS_DELETED_KEY, JSON.stringify(Array.from(set)));
+                localStorage.setItem(REVIEWS_DELETED_KEY, JSON.stringify(Array.from(set).map(String)));
             } catch (e) {}
         }
 
-        function loadReviewsFromLocal() {
+        function markReviewDeleted(id) {
+            const set = getLocalDeletedReviewIds();
+            set.add(String(id));
+            saveDeletedReviewIds(set);
+        }
+
+        /* 아직 클라우드에 올라가지 못한 내가 쓴 후기 대기열 (오프라인·전송 실패 대비) */
+        function getPendingReviews() {
             try {
-                const raw = localStorage.getItem(REVIEWS_STORAGE_KEY);
+                const raw = localStorage.getItem(REVIEWS_PENDING_KEY);
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     if (Array.isArray(parsed)) return parsed;
                 }
             } catch (e) {}
-            return JSON.parse(JSON.stringify(defaultReviewsList));
+            return [];
         }
+        window.getPendingReviews = getPendingReviews;
+
+        function savePendingReviews(list) {
+            try { localStorage.setItem(REVIEWS_PENDING_KEY, JSON.stringify(list)); } catch (e) {}
+        }
+
+        function addPendingReview(review) {
+            const list = getPendingReviews().filter((r) => String(r.id) !== String(review.id));
+            list.push(review);
+            savePendingReviews(list);
+        }
+
+        window.removePendingReview = function(id) {
+            savePendingReviews(getPendingReviews().filter((r) => String(r.id) !== String(id)));
+        };
+
+        function loadReviewsFromLocal() {
+            let list = null;
+            try {
+                const raw = localStorage.getItem(REVIEWS_STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) list = parsed;
+                }
+            } catch (e) {}
+            if (!list) list = JSON.parse(JSON.stringify(defaultReviewsList));
+            const deleted = getDeletedReviewIds();
+            return list.filter((r) => r && !deleted.has(String(r.id)));
+        }
+
+        function sortReviews(list) {
+            const key = (r) => Number(r && (r.createdAt || r.updatedAt || 0)) || 0;
+            list.sort((a, b) => key(b) - key(a));
+            return list;
+        }
+        window.sortReviews = sortReviews;
 
         const reviewsList = loadReviewsFromLocal();
         window.reviewsList = reviewsList;
+
+        // 클라우드 삭제 기록이 바뀌면 화면·로컬·대기열에서도 즉시 걷어냄
+        window.applyReviewTombstones = function() {
+            const deleted = getDeletedReviewIds();
+            if (!deleted.size) return;
+            saveDeletedReviewIds(deleted);
+            let changed = false;
+            for (let i = reviewsList.length - 1; i >= 0; i--) {
+                if (deleted.has(String(reviewsList[i].id))) {
+                    reviewsList.splice(i, 1);
+                    changed = true;
+                }
+            }
+            const pending = getPendingReviews();
+            const alive = pending.filter((r) => r && !deleted.has(String(r.id)));
+            if (alive.length !== pending.length) savePendingReviews(alive);
+            if (changed) {
+                saveReviewsToLocal();
+                renderReviews();
+            }
+        };
 
         function saveReviewsToLocal() {
             try {
@@ -4634,23 +4883,37 @@
             reviewsList[idx].content = sanitizeInput(document.getElementById(`edit-rev-content-${idx}`).value);
             reviewsList[idx].updatedAt = Date.now();
             saveReviewsToLocal();
-            if (window.syncReviewToCloud) {
-                window.syncReviewToCloud(reviewsList[idx]).catch(function (err) {
-                    if (window.reportCloudSaveError) window.reportCloudSaveError('고객 후기 수정', err);
-                });
-            }
+            pushReviewToCloud(reviewsList[idx], '고객 후기 수정');
             editingReviewIdx = null;
             renderReviews();
             showToast("✅ 고객 후기가 수정되어 저장되었습니다.");
         }
 
+        // 후기 1건을 클라우드에 올리고, 실패하면 대기열에 남겨 나중에 다시 올린다
+        function pushReviewToCloud(review, what) {
+            addPendingReview(review);
+            if (!window.syncReviewToCloud) return;
+            window.syncReviewToCloud(review).then(function () {
+                window.removePendingReview(review.id);
+            }).catch(function (err) {
+                if (window.reportCloudSaveError) window.reportCloudSaveError(what || '고객 후기', err);
+            });
+        }
+
         function deleteReview(idx) {
             const target = reviewsList[idx];
             if (target) {
+                // 1) 이 기기 기록 2) 클라우드 문서 삭제 3) 클라우드 삭제기록(tombstone) 기록
                 markReviewDeleted(target.id);
+                window.removePendingReview(target.id);
                 if (window.deleteReviewFromCloud) {
                     window.deleteReviewFromCloud(target.id).catch(function (err) {
                         if (window.reportCloudSaveError) window.reportCloudSaveError('고객 후기 삭제', err);
+                    });
+                }
+                if (window.syncReviewDeletedToCloud) {
+                    window.syncReviewDeletedToCloud(target.id).catch(function (err) {
+                        console.warn('Review tombstone write skipped:', err);
                     });
                 }
             }
@@ -4678,14 +4941,11 @@
             const channel = sanitizeInput(document.getElementById('rev-channel').value);
             const content = sanitizeInput(document.getElementById('rev-content').value);
 
-            const newRev = { id: Date.now(), name, hall, channel, content, updatedAt: Date.now() };
+            const now = Date.now();
+            const newRev = { id: now, name, hall, channel, content, createdAt: now, updatedAt: now };
             reviewsList.unshift(newRev);
             saveReviewsToLocal();
-            if (window.syncReviewToCloud) {
-                window.syncReviewToCloud(newRev).catch(function (err) {
-                    if (window.reportCloudSaveError) window.reportCloudSaveError('고객 후기 등록', err);
-                });
-            }
+            pushReviewToCloud(newRev, '고객 후기 등록');
             renderReviews();
             e.target.reset();
             toggleReviewModal();
@@ -4718,6 +4978,72 @@
             updateCalculator();
         }
 
+        /* 금액 숫자 롤링(Digit Rolling) & 프라이버시 블러(Privacy Blur) */
+        const CALC_PRIVACY_KEY = 'merrydam_calc_privacy_blur_v1';
+        let calcDisplayedPrice = 280000;
+        let calcRollRAF = null;
+        let calcPrivacyOn = false;
+
+        function formatCalcWon(v) {
+            return Math.round(v).toLocaleString('ko-KR') + '원';
+        }
+
+        function prefersReducedMotion() {
+            try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
+        }
+
+        // 이전 금액 → 새 금액으로 부드럽게 굴러가며 변하는 롤링 애니메이션
+        function animateCalcPrice(target) {
+            const el = document.getElementById('calc-final-price');
+            if (!el) return;
+            const to = Math.max(0, Math.round(target));
+            if (calcRollRAF) { cancelAnimationFrame(calcRollRAF); calcRollRAF = null; }
+            if (prefersReducedMotion()) {
+                calcDisplayedPrice = to;
+                el.textContent = formatCalcWon(to);
+                return;
+            }
+            const from = calcDisplayedPrice;
+            if (from === to) { el.textContent = formatCalcWon(to); return; }
+            const duration = 640;
+            const startTime = performance.now();
+            el.classList.remove('is-rolling');
+            void el.offsetWidth;
+            el.classList.add('is-rolling');
+            const step = (now) => {
+                const t = Math.min(1, (now - startTime) / duration);
+                const eased = 1 - Math.pow(1 - t, 3);
+                const value = from + (to - from) * eased;
+                calcDisplayedPrice = value;
+                el.textContent = formatCalcWon(value);
+                if (t < 1) {
+                    calcRollRAF = requestAnimationFrame(step);
+                } else {
+                    calcRollRAF = null;
+                    calcDisplayedPrice = to;
+                    el.textContent = formatCalcWon(to);
+                    el.classList.remove('is-rolling');
+                }
+            };
+            calcRollRAF = requestAnimationFrame(step);
+        }
+
+        // 금액 가리기(프라이버시 블러) 토글
+        function toggleCalcPrivacy(force) {
+            const priceEl = document.getElementById('calc-final-price');
+            const btn = document.getElementById('calc-privacy-toggle');
+            const icon = document.getElementById('calc-privacy-icon');
+            if (!priceEl || !btn) return;
+            calcPrivacyOn = (typeof force === 'boolean') ? force : !calcPrivacyOn;
+            priceEl.classList.toggle('is-privacy-blurred', calcPrivacyOn);
+            btn.setAttribute('aria-pressed', calcPrivacyOn ? 'true' : 'false');
+            btn.setAttribute('aria-label', calcPrivacyOn ? '금액 가리기 끄기' : '금액 가리기 켜기');
+            btn.setAttribute('title', calcPrivacyOn ? '금액 보이기' : '금액 가리기');
+            if (icon) icon.className = calcPrivacyOn ? 'fa-solid fa-eye-slash text-[13px]' : 'fa-solid fa-eye text-[13px]';
+            try { localStorage.setItem(CALC_PRIVACY_KEY, calcPrivacyOn ? '1' : '0'); } catch (e) {}
+        }
+        window.toggleCalcPrivacy = toggleCalcPrivacy;
+
         function updateCalculator() {
             let discount = 0;
             if (document.getElementById('chk-early') && document.getElementById('chk-early').checked) discount += 10000;
@@ -4726,8 +5052,9 @@
             if (document.getElementById('chk-partner-code') && document.getElementById('chk-partner-code').checked) discount += 10000;
 
             const finalPrice = Math.max(0, calcBasePrice - discount);
-            document.getElementById('calc-discount-total').textContent = "-" + discount.toLocaleString() + "원";
-            document.getElementById('calc-final-price').textContent = finalPrice.toLocaleString() + "원";
+            const discountEl = document.getElementById('calc-discount-total');
+            if (discountEl) discountEl.textContent = "-" + discount.toLocaleString() + "원";
+            animateCalcPrice(finalPrice);
         }
 
         function selectPackageInForm(pkgValue) {
@@ -5762,6 +6089,9 @@
             renderReviews();
             renderQnaBoard();
             updateCalculator();
+            try {
+                if (localStorage.getItem(CALC_PRIVACY_KEY) === '1') toggleCalcPrivacy(true);
+            } catch (e) {}
             initHeroDock();
             initPackageAccordion();
             initLavaLamp();
