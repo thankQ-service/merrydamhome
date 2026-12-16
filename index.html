@@ -3379,8 +3379,8 @@
                 setTimeout(() => { ensureFirebase().then(initAnalyticsDeferred).catch(() => {}); }, 1800);
             };
             const afterPaint = () => {
-                if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 1800 });
-                else setTimeout(start, 500);
+                if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 900 });
+                else setTimeout(start, 350);
             };
             if (document.readyState === 'complete') afterPaint();
             else requestAnimationFrame(() => requestAnimationFrame(afterPaint));
@@ -3539,7 +3539,7 @@
         // 방문자 공인 IP 조회 (네이버 부정클릭 환급 증빙용) — 화면을 막지 않도록 타임아웃 있는 백그라운드 조회
         let visitorIp = "조회중";
         let visitorIpPromise = null;
-        function fetchVisitorIp(timeoutMs = 2500) {
+        function fetchVisitorIp(timeoutMs = 2000) {
             if (visitorIpPromise) return visitorIpPromise;
             visitorIpPromise = new Promise((resolve) => {
                 let settled = false;
@@ -3703,9 +3703,9 @@
 
             // IP 조회와 Firestore 보안 로그 첫 스냅샷은 백그라운드에서만 기다린다(화면은 이미 표시됨)
             try { if (window.startFirebaseSync) window.startFirebaseSync(); } catch (e) {}
-            const ipPromise = fetchVisitorIp(2500).catch(() => visitorIp);
+            const ipPromise = fetchVisitorIp(2000).catch(() => visitorIp);
             const cloudWait = (window.__securityLogsReady && typeof window.__securityLogsReady.then === 'function')
-                ? Promise.race([window.__securityLogsReady, new Promise((r) => setTimeout(r, 2500))])
+                ? Promise.race([window.__securityLogsReady, new Promise((r) => setTimeout(r, 2000))])
                 : new Promise((r) => setTimeout(r, 0));
             await Promise.all([ipPromise, cloudWait]);
             const measuredAt = Date.now();
@@ -3794,9 +3794,9 @@
             // 화면 렌더를 막지 않도록 첫 페인트 이후 유휴 시간에 조용히 시작 (경고 팝업 없음)
             const start = () => { runAdClickFraudGuard().catch((e) => console.warn('AdClickFraudGuard skipped:', e)); };
             if ('requestIdleCallback' in window) {
-                requestIdleCallback(start, { timeout: 1600 });
+                requestIdleCallback(start, { timeout: 700 });
             } else {
-                setTimeout(start, 350);
+                setTimeout(start, 250);
             }
         }
 
