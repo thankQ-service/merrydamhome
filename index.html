@@ -3626,6 +3626,43 @@
             Object.keys(obj).forEach((k) => { if (obj[k] !== undefined) fields[k] = toFirestoreValue(obj[k]); });
             return fields;
         }
+        function firestoreRestValueToPlain(v) {
+            if (!v || typeof v !== 'object') return null;
+            if ('stringValue' in v) return v.stringValue;
+            if ('booleanValue' in v) return v.booleanValue;
+            if ('integerValue' in v) return Number(v.integerValue);
+            if ('doubleValue' in v) return Number(v.doubleValue);
+            if ('nullValue' in v) return null;
+            if ('arrayValue' in v) return (v.arrayValue.values || []).map(firestoreRestValueToPlain);
+            if ('mapValue' in v) {
+                const out = {};
+                const f = v.mapValue.fields || {};
+                Object.keys(f).forEach((k) => { out[k] = firestoreRestValueToPlain(f[k]); });
+                return out;
+            }
+            return null;
+        }
+        function firestoreRestFieldsToObject(fields) {
+            const out = {};
+            Object.keys(fields || {}).forEach((k) => { out[k] = firestoreRestValueToPlain(fields[k]); });
+            return out;
+        }
+        // 메인 공지 팝업 설정을 Firebase SDK 로딩 없이 REST로 빠르게 확인 (기본 팝업 내용이 깜빡이는 현상 방지)
+        async function fetchPopupConfigViaRest(timeoutMs = 800) {
+            try {
+                const url = 'https://firestore.googleapis.com/v1/projects/merrydam/databases/(default)/documents/artifacts/merrydamhome/public/data/siteConfig/mainPopup?key=' + SECURITY_FIRESTORE_API_KEY;
+                const ctrl = ('AbortController' in window) ? new AbortController() : null;
+                const timer = setTimeout(() => { try { if (ctrl) ctrl.abort(); } catch (e) {} }, timeoutMs);
+                const res = await fetch(url, ctrl ? { signal: ctrl.signal, cache: 'no-store' } : { cache: 'no-store' });
+                clearTimeout(timer);
+                if (!res.ok) return null;
+                const doc = await res.json();
+                if (!doc || !doc.fields) return null;
+                return firestoreRestFieldsToObject(doc.fields);
+            } catch (e) {
+                return null;
+            }
+        }
         function syncSecurityLogViaRest(logItem) {
             try {
                 if (!logItem || !logItem.id) return;
@@ -4368,6 +4405,21 @@
             document.getElementById('site-notice-popup').classList.remove('hidden');
         }
         window.checkAndShowSitePopup = checkAndShowSitePopup;
+
+        // 첫 방문(로컬 캐시 없음)에는 최신 팝업 설정을 REST로 먼저 받아 기본 내용이 잠깐 보이는 깜빡임을 막고,
+        // 최대 0.8초 안에 응답이 없으면 로컬/기본 설정으로 바로 표시한다. (화면 렌더는 막지 않음)
+        async function initSitePopupFast() {
+            let hasSaved = false;
+            try { hasSaved = !!localStorage.getItem(POPUP_CONFIG_STORAGE_KEY); } catch (e) {}
+            if (!hasSaved) {
+                const remote = await fetchPopupConfigViaRest(800);
+                if (remote && typeof remote === 'object' && Object.keys(remote).length) {
+                    window.popupConfig = { ...defaultPopupConfig, ...remote };
+                    try { localStorage.setItem(POPUP_CONFIG_STORAGE_KEY, JSON.stringify(window.popupConfig)); } catch (e) {}
+                }
+            }
+            checkAndShowSitePopup();
+        }
 
         function closeSitePopup(hideForOneDay) {
             if (hideForOneDay) {
@@ -6710,7 +6762,7 @@
 
         // 초기 렌더링 실행 (스크립트가 </body> 직전이라 필요한 DOM은 이미 파싱됨 → Firebase 모듈·이미지 로딩을 기다리지 않고 즉시 실행)
         function initPageRendering() {
-            checkAndShowSitePopup();   // 팝업은 첫 화면에서 가장 먼저, 지연 없이 표시
+            initSitePopupFast();   // 팝업: 재방문은 로컬 캐시로 즉시, 첫 방문은 REST 최신 설정 확인 후 깜빡임 없이 표시 (렌더 비차단)
             renderDynamicLiveTicker();
             renderServiceCards();
             initSpotlightGrid();
