@@ -1,5 +1,5 @@
 # 메리담 (MERRYDAM) - 결혼식 축의대 대행
-# https://merrydam.kro.kr/
+# https://merrydam.kr/
 
 User-agent: *
 Allow: /
@@ -24,4 +24,4 @@ Allow: /
 User-agent: Googlebot-Image
 Allow: /
 
-Sitemap: https://merrydam.kro.kr/sitemap.xml
+Sitemap: https://merrydam.kr/sitemap.xml
