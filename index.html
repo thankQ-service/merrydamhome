@@ -836,134 +836,182 @@
         }
 
         /* =========================================================
-           10. 메인 공지 팝업 — 크림·베이지·로즈골드 시각 효과
-           - 부드러운 웜톤 백드롭 블러, 아래에서 떠오르며 선명해지는 ease-out 등장
-           - 로즈골드 그라데이션 테두리 + 은은한 오라 호흡, 배지/CTA 절제된 쉬머·호버
-           - prefers-reduced-motion 에서는 모든 모션을 끄고 정적인 프리미엄 톤만 유지
+           10. 메인 공지 팝업 — 깔끔한 모던 앱 팝업 (화이트 라운드 카드)
+           - 딤 백드롭(검정 45% + 6px 블러), 모바일은 하단 플로팅·PC는 중앙
+           - 순백 카드 + 은은한 그림자, 둥근 모서리 이미지가 카드 안쪽 여백에 배치
+           - 아래에서 위로 부드럽게 올라오는 모션 (prefers-reduced-motion 시 끔)
         ========================================================= */
         @keyframes noticeFadeIn {
             from { opacity: 0; }
             to { opacity: 1; }
         }
         @keyframes noticeCardRise {
-            0% {
-                opacity: 0;
-                transform: translate3d(0, 30px, 0) scale(0.965);
-                filter: blur(10px);
-            }
-            55% { opacity: 1; }
-            100% {
-                opacity: 1;
-                transform: translate3d(0, 0, 0) scale(1);
-                filter: blur(0);
-            }
+            from { opacity: 0; transform: translate3d(0, 36px, 0); }
+            to { opacity: 1; transform: translate3d(0, 0, 0); }
         }
-        @keyframes noticeAuraIn {
-            from { opacity: 0; }
-            to { opacity: 0.78; }
+        #site-notice-popup {
+            background: rgba(0, 0, 0, 0.45);
+            -webkit-backdrop-filter: blur(6px);
+            backdrop-filter: blur(6px);
+            align-items: flex-end;
+            padding: 12px;
+            padding-bottom: max(12px, env(safe-area-inset-bottom));
         }
-        @keyframes noticeAuraBreath {
-            0%, 100% { opacity: 0.6; transform: scale(0.985); }
-            50%      { opacity: 0.9; transform: scale(1.025); }
-        }
-        @keyframes noticeBadgeGlow {
-            0%, 100% { box-shadow: 0 4px 14px rgba(184, 107, 109, 0.28), 0 0 0 0 rgba(197, 160, 89, 0); }
-            50%      { box-shadow: 0 6px 18px rgba(184, 107, 109, 0.38), 0 0 0 5px rgba(197, 160, 89, 0.1); }
-        }
-        @keyframes noticeSheenSweep {
-            0%, 68% { transform: translateX(-140%) skewX(-18deg); opacity: 0; }
-            76%     { opacity: 0.9; }
-            100%    { transform: translateX(240%) skewX(-18deg); opacity: 0; }
-        }
-        .notice-overlay {
-            background: radial-gradient(120% 85% at 50% 12%, rgba(246, 239, 234, 0.2) 0%, rgba(44, 37, 35, 0.44) 52%, rgba(44, 37, 35, 0.64) 100%);
-            -webkit-backdrop-filter: blur(14px) saturate(1.12);
-            backdrop-filter: blur(14px) saturate(1.12);
+        @media (min-width: 640px) {
+            #site-notice-popup { align-items: center; padding: 16px; }
         }
         #site-notice-popup:not(.hidden) {
-            animation: noticeFadeIn 0.36s ease-out both;
+            animation: noticeFadeIn 0.26s ease-out both;
         }
-        .notice-card-wrap {
+        #site-notice-popup .notice-card-wrap {
             position: relative;
             width: 100%;
-            max-width: 28rem;
+            max-width: 26rem;
         }
-        .notice-aura {
-            position: absolute;
-            inset: -20px;
-            z-index: 0;
-            pointer-events: none;
-            border-radius: 44px;
-            background:
-                radial-gradient(58% 55% at 18% 12%, rgba(223, 154, 156, 0.62), transparent 72%),
-                radial-gradient(55% 55% at 84% 16%, rgba(197, 160, 89, 0.5), transparent 74%),
-                radial-gradient(72% 60% at 50% 96%, rgba(246, 239, 234, 0.7), transparent 74%);
-            filter: blur(26px);
-            opacity: 0;
-            will-change: opacity, transform;
+        @media (min-width: 640px) {
+            #site-notice-popup .notice-card-wrap { max-width: 27rem; }
         }
-        #site-notice-popup:not(.hidden) .notice-aura {
-            animation: noticeAuraIn 0.7s ease-out 0.08s both, noticeAuraBreath 6.5s ease-in-out 0.8s infinite;
-        }
-        .notice-card {
+        #site-notice-popup .notice-card {
             position: relative;
-            z-index: 1;
-            border: 1.5px solid transparent;
-            background: linear-gradient(#FFFFFF, #FFFCFA) padding-box, linear-gradient(135deg, #DF9A9C 0%, #C5A059 38%, #F6EFEA 64%, #B86B6D 100%) border-box;
-            box-shadow:
-                0 32px 84px -26px rgba(44, 37, 35, 0.52),
-                0 14px 38px -16px rgba(184, 107, 109, 0.36),
-                inset 0 1px 0 rgba(255, 255, 255, 0.9);
+            background: #FFFFFF;
+            border-radius: 28px;
+            border: 1px solid rgba(15, 23, 42, 0.05);
+            box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.45), 0 10px 24px -12px rgba(0, 0, 0, 0.22);
+            overflow: hidden;
         }
         #site-notice-popup:not(.hidden) .notice-card {
-            animation: noticeCardRise 0.68s cubic-bezier(0.16, 1, 0.3, 1) both;
+            animation: noticeCardRise 0.46s cubic-bezier(0.22, 1, 0.36, 1) both;
         }
-        .notice-badge {
-            position: absolute;
+        #site-notice-popup .notice-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 20px 20px 0;
+        }
+        @media (min-width: 640px) {
+            #site-notice-popup .notice-top { padding: 24px 24px 0; }
+        }
+        #site-notice-popup .notice-badge {
+            display: inline-flex;
+            align-items: center;
+            background: #FBEFF0;
+            color: #A9585B;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            padding: 5px 12px;
+            border-radius: 9999px;
+            line-height: 1.2;
+        }
+        #site-notice-popup .notice-body {
+            padding: 12px 20px 0;
+        }
+        @media (min-width: 640px) {
+            #site-notice-popup .notice-body { padding: 14px 24px 0; }
+        }
+        #site-notice-popup .notice-img-wrap {
+            width: 100%;
+            border-radius: 16px;
             overflow: hidden;
-            isolation: isolate;
-            animation: noticeBadgeGlow 4.8s ease-in-out infinite;
+            background: #F6EFEA;
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
-        .notice-badge::after {
-            content: "";
-            position: absolute;
-            inset: 0;
-            width: 42%;
-            background: linear-gradient(100deg, transparent 0%, rgba(255, 255, 255, 0.55) 48%, transparent 100%);
-            transform: translateX(-140%) skewX(-18deg);
-            animation: noticeSheenSweep 5.6s ease-in-out infinite;
-            pointer-events: none;
+        #site-notice-popup .notice-img-wrap img {
+            display: block;
+            width: 100%;
         }
-        .notice-cta {
-            position: relative;
-            overflow: hidden;
-            isolation: isolate;
-            transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, filter 0.24s ease;
+        #site-notice-popup .notice-img-wrap.is-cover {
+            height: 192px;
         }
-        .notice-cta::after {
-            content: "";
-            position: absolute;
-            top: -12%;
-            bottom: -12%;
-            left: 0;
-            width: 38%;
-            z-index: 1;
-            background: linear-gradient(100deg, transparent 0%, rgba(255, 255, 255, 0.5) 48%, rgba(255, 248, 238, 0.32) 62%, transparent 100%);
-            transform: translateX(-160%) skewX(-18deg);
-            animation: noticeSheenSweep 5.2s ease-in-out infinite;
-            pointer-events: none;
+        #site-notice-popup .notice-img-wrap.is-cover img {
+            height: 100%;
+            object-fit: cover;
         }
-        .notice-cta:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 18px 32px -14px rgba(184, 107, 109, 0.55);
-            filter: saturate(1.05);
+        #site-notice-popup .notice-img-wrap.is-original img {
+            height: auto;
+            max-height: 300px;
+            object-fit: contain;
         }
-        .notice-cta:active { transform: translateY(0) scale(0.985); }
-        .notice-cta:focus-visible { outline: 2px solid #B86B6D; outline-offset: 2px; }
-        .notice-close-btn {
-            transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.18s ease;
+        @media (min-width: 640px) {
+            #site-notice-popup .notice-img-wrap.is-cover { height: 224px; }
+            #site-notice-popup .notice-img-wrap.is-original img { max-height: 360px; }
         }
-        .notice-close-btn:hover { transform: translateY(-1px); border-color: rgba(217, 138, 140, 0.7); }
+        #site-notice-popup .notice-text {
+            padding: 16px 20px 20px;
+            text-align: center;
+        }
+        @media (min-width: 640px) {
+            #site-notice-popup .notice-text { padding: 18px 24px 24px; }
+        }
+        #site-notice-popup .notice-title {
+            font-size: 1.2rem;
+            line-height: 1.4;
+            font-weight: 700;
+            color: #3A2F2C;
+            letter-spacing: -0.01em;
+        }
+        @media (min-width: 640px) {
+            #site-notice-popup .notice-title { font-size: 1.375rem; }
+        }
+        #site-notice-popup .notice-desc {
+            margin-top: 8px;
+            font-size: 0.8125rem;
+            line-height: 1.65;
+            color: rgba(58, 47, 44, 0.72);
+            white-space: pre-line;
+        }
+        @media (min-width: 640px) {
+            #site-notice-popup .notice-desc { font-size: 0.875rem; }
+        }
+        #site-notice-popup .notice-cta {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            margin-top: 16px;
+            padding: 14px 20px;
+            border-radius: 16px;
+            background: linear-gradient(90deg, #B86B6D 0%, #D98A8C 100%);
+            color: #FFFFFF;
+            font-weight: 700;
+            font-size: 0.875rem;
+            box-shadow: 0 10px 20px -12px rgba(184, 107, 109, 0.55);
+            transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+        }
+        #site-notice-popup .notice-cta:hover {
+            transform: translateY(-1px);
+            filter: brightness(0.98);
+            box-shadow: 0 14px 26px -12px rgba(184, 107, 109, 0.6);
+        }
+        #site-notice-popup .notice-cta:active { transform: translateY(0) scale(0.985); }
+        #site-notice-popup .notice-cta:focus-visible { outline: 2px solid #B86B6D; outline-offset: 2px; }
+        #site-notice-popup .notice-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 18px;
+            border-top: 1px solid rgba(15, 23, 42, 0.06);
+            background: #FFFFFF;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: rgba(58, 47, 44, 0.72);
+            flex-shrink: 0;
+        }
+        #site-notice-popup .notice-close-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 10px;
+            border-radius: 10px;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+        #site-notice-popup .notice-close-btn:hover { background: #F6EFEA; color: #3A2F2C; }
+        #site-notice-popup .notice-close-btn.is-close { background: #F6EFEA; }
+        #site-notice-popup .notice-close-btn.is-close:hover { background: #EFE3DC; }
 
         /* =========================================================
            11. 렌더링 성능: 화면 밖 상시 애니메이션 일시정지 / 탭 숨김 시 일시정지
@@ -1066,18 +1114,11 @@
                 transition: none !important;
             }
             #site-notice-popup,
-            #site-notice-popup .notice-card,
-            #site-notice-popup .notice-aura,
-            #site-notice-popup .notice-badge {
+            #site-notice-popup .notice-card {
                 animation: none !important;
             }
-            #site-notice-popup .notice-badge::after,
-            #site-notice-popup .notice-cta::after {
-                display: none !important;
-            }
-            .notice-aura { opacity: 0.55 !important; }
-            .notice-cta,
-            .notice-close-btn { transition: none !important; }
+            #site-notice-popup .notice-cta,
+            #site-notice-popup .notice-close-btn { transition: none !important; }
         }
     </style>
     <!-- Tailwind 유틸리티: CDN 런타임 대신 미리 컴파일한 정적 CSS (커스텀 팔레트 포함, 렌더 블로킹 제거) -->
@@ -2388,49 +2429,54 @@
     </div>
 
     <!-- 모달 5: 홈페이지 방문자 메인 공지/이벤트 팝업창 (하루동안 보지않기 & 닫기 지원) -->
-    <div id="site-notice-popup" class="notice-overlay fixed inset-0 z-[55] hidden bg-black/55 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="popup-display-title">
+    <div id="site-notice-popup" class="notice-overlay fixed inset-0 z-[55] hidden flex justify-center" role="dialog" aria-modal="true" aria-labelledby="popup-display-title">
         <div class="notice-card-wrap">
-            <span class="notice-aura" aria-hidden="true"></span>
-            <div class="notice-card bg-white rounded-[32px] w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="notice-card bg-white w-full max-h-[90vh] flex flex-col overflow-hidden">
             <div class="overflow-y-auto flex-1">
-                <!-- 상단 이미지 영역 (원본 사진 비율 그대로 잘림 없이 자동 맞춤) -->
-                <div id="popup-img-wrap" class="relative w-full bg-cream overflow-hidden flex items-center justify-center">
-                    <img id="popup-display-img" alt="메리담 공지 팝업" decoding="async" fetchpriority="high" class="w-full h-auto max-h-[420px] object-contain block" onerror="this.src='https://placehold.co/600x360/F6EFEA/B86B6D?text=MARRYDAM+EVENT'">
-                    <span id="popup-display-badge" class="notice-badge absolute top-3.5 left-3.5 bg-gradient-to-r from-rose-dark to-champagne text-white text-[11px] font-bold px-3.5 py-1 rounded-full shadow-md">
+                <!-- 상단: 배지 칩 + 관리자 수정 버튼 (이미지 위에 겹치지 않게 이미지 밖에 배치) -->
+                <div class="notice-top">
+                    <span id="popup-display-badge" class="notice-badge">
                         SPECIAL NOTICE
                     </span>
                     <!-- 관리자 상태일 때 바로 수정 버튼 표시 -->
-                    <button id="popup-admin-quick-btn" onclick="openPopupAdminModal()" class="hidden absolute top-3.5 right-3.5 bg-charcoal/85 hover:bg-rose-dark text-white text-[11px] font-bold px-3 py-1 rounded-full shadow flex items-center gap-1">
+                    <button type="button" id="popup-admin-quick-btn" onclick="openPopupAdminModal()" class="hidden bg-charcoal hover:bg-rose-dark text-white text-[11px] font-bold px-3 py-1.5 rounded-full shadow flex items-center gap-1">
                         <i class="fa-solid fa-pen"></i> 팝업 수정
                     </button>
                 </div>
 
+                <!-- 카드 안쪽 여백 안에 둥근 모서리로 들어가는 배너 이미지 -->
+                <div class="notice-body">
+                    <div id="popup-img-wrap" class="notice-img-wrap">
+                        <img id="popup-display-img" alt="메리담 공지 팝업" decoding="async" fetchpriority="high" onerror="this.src='https://placehold.co/600x360/F6EFEA/B86B6D?text=MARRYDAM+EVENT'">
+                    </div>
+                </div>
+
                 <!-- 본문 텍스트 영역 -->
-                <div class="p-6 sm:p-7 text-center space-y-3 bg-white">
-                    <h3 id="popup-display-title" class="font-display text-xl sm:text-2xl font-bold text-charcoal leading-snug">
+                <div class="notice-text">
+                    <h3 id="popup-display-title" class="notice-title font-display">
                         메리담 웨딩 축의대<br><span class="text-rose-dark">얼리버드 & 후기·짝꿍 최대 할인!</span>
                     </h3>
-                    <p id="popup-display-content" class="text-xs sm:text-sm text-charcoal/80 leading-relaxed whitespace-pre-line">
+                    <p id="popup-display-content" class="notice-desc">
                         문의 후 24시간 내 계약 시 1만원 즉시 할인!
                         계약/본식 후기 및 짝꿍 이벤트 중복 적용으로
                         대표부부가 직접 케어하는 프리미엄 축의대를 만나보세요.
                     </p>
-                    <div class="pt-2">
-                        <a id="popup-display-btn" href="#consult" onclick="closeSitePopup(false)" class="notice-cta inline-flex items-center justify-center gap-2 w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-rose-dark to-rose hover:from-charcoal hover:to-charcoal text-white font-bold text-sm shadow-lg shadow-rose/25">
-                            <span id="popup-display-btn-text" class="relative z-[2]">실시간 잔여 일정 · 혜택 상담받기</span>
-                            <i class="fa-solid fa-arrow-right text-xs relative z-[2]"></i>
+                    <div>
+                        <a id="popup-display-btn" href="#consult" onclick="closeSitePopup(false)" class="notice-cta">
+                            <span id="popup-display-btn-text">실시간 잔여 일정 · 혜택 상담받기</span>
+                            <i class="fa-solid fa-arrow-right text-xs"></i>
                         </a>
                     </div>
                 </div>
             </div>
 
             <!-- 하단: 오늘 하루 보지 않기 | 닫기 바 -->
-            <div class="bg-cream px-5 py-3.5 border-t border-beige flex items-center justify-between text-xs font-bold text-charcoal/80 shrink-0">
-                <button type="button" onclick="closeSitePopup(true)" class="notice-close-btn hover:text-rose-dark transition-colors flex items-center gap-2 py-1 rounded-lg px-2">
+            <div class="notice-footer">
+                <button type="button" onclick="closeSitePopup(true)" class="notice-close-btn">
                     <i class="fa-regular fa-square-check text-rose-dark text-sm"></i>
                     <span>오늘 하루 보지 않기</span>
                 </button>
-                <button type="button" onclick="closeSitePopup(false)" class="notice-close-btn hover:text-charcoal text-charcoal px-3 py-1 rounded-lg bg-beige/80 hover:bg-rose-light/50 transition-colors flex items-center gap-1.5">
+                <button type="button" onclick="closeSitePopup(false)" class="notice-close-btn is-close">
                     <span>닫기</span>
                     <i class="fa-solid fa-xmark"></i>
                 </button>
@@ -2885,12 +2931,30 @@
                         if (deletedRevSet.has(key)) return;
                         cloudList.push({ ...dd, id: (typeof dd.id !== 'undefined' && dd.id !== null) ? dd.id : d.id });
                     });
-                    const pending = (window.getPendingReviews ? window.getPendingReviews() : [])
+                    const pendingAll = (window.getPendingReviews ? window.getPendingReviews() : [])
                         .filter((r) => r && r.id !== undefined && r.id !== null && !deletedRevSet.has(String(r.id)));
                     const merged = [];
-                    pending.forEach((r) => merged.push(r));
+                    const pendingToUpload = [];
                     cloudList.forEach((r) => {
-                        if (!merged.some((p) => String(p.id) === String(r.id))) merged.push(r);
+                        const p = pendingAll.find((x) => String(x.id) === String(r.id));
+                        if (p) {
+                            // 같은 후기에 내 대기본과 클라우드본이 모두 있으면 더 최신 것을 남긴다 (다른 기기 수정 덮어쓰기 방지)
+                            if ((Number(p.updatedAt) || 0) >= (Number(r.updatedAt) || 0)) {
+                                merged.push(p);
+                                pendingToUpload.push(p);
+                            } else {
+                                if (window.removePendingReview) window.removePendingReview(p.id);
+                                merged.push(r);
+                            }
+                        } else {
+                            merged.push(r);
+                        }
+                    });
+                    pendingAll.forEach((r) => {
+                        if (!merged.some((m) => String(m.id) === String(r.id))) {
+                            merged.push(r);
+                            pendingToUpload.push(r);
+                        }
                     });
                     if (window.sortReviews) window.sortReviews(merged);
                     const list = window.reviewsList || [];
@@ -2898,40 +2962,58 @@
                     merged.forEach((r) => list.push(r));
                     if (window.saveReviewsToLocal) window.saveReviewsToLocal();
                     if (!(window.isReviewEditing && window.isReviewEditing())) window.renderReviews();
-                    // 아직 못 올라간 내가 쓴 후기는 재전송
-                    pending.forEach((r) => {
+                    // 아직 못 올라간 내가 쓴 후기는 재전송 (REST 우선, 실패 시 SDK)
+                    pendingToUpload.forEach((r) => {
+                        if (window.restSaveReviewDoc) {
+                            window.restSaveReviewDoc('reviewsList', r.id, r).then(() => {
+                                if (window.removePendingReview) window.removePendingReview(r.id);
+                            }).catch(() => {
+                                if (!window.syncReviewToCloud) return;
+                                window.syncReviewToCloud(r).then(() => {
+                                    if (window.removePendingReview) window.removePendingReview(r.id);
+                                }).catch(() => {});
+                            });
+                            return;
+                        }
                         if (!window.syncReviewToCloud) return;
                         window.syncReviewToCloud(r).then(() => {
                             if (window.removePendingReview) window.removePendingReview(r.id);
                         }).catch(() => {});
                     });
+                    // 삭제 대기열이 남아 있으면 서버 스냅샷 이후 다시 시도
+                    if (window.flushPendingDeletedReviews) window.flushPendingDeletedReviews();
                     return;
                 }
 
                 // (b) 이후 변경분만 증분 반영 (실시간 작성·수정·삭제)
                 let changed = false;
                 snapshot.docChanges().forEach((change) => {
-                    const data = change.doc.data();
-                    if (!data) return;
-                    const revKey = String((typeof data.id !== 'undefined' && data.id !== null) ? data.id : change.doc.id);
-                    if (deletedRevSet.has(revKey)) return;
+                    const docData = change.doc.data();
+                    const revKey = String(docData && docData.id !== undefined && docData.id !== null ? docData.id : change.doc.id);
+                    if (!revKey) return;
 
                     const list = window.reviewsList || [];
-                    const idx = list.findIndex(r => String(r.id) === revKey);
+                    const idx = list.findIndex((r) => String(r.id) === revKey);
 
+                    // 삭제된 문서는 doc.data()가 undefined이므로 change.doc.id로 판별해 반드시 목록에서 제거
                     if (change.type === 'removed') {
                         if (idx > -1) {
                             list.splice(idx, 1);
                             changed = true;
                         }
-                    } else if (idx > -1) {
+                        return;
+                    }
+                    if (!docData || deletedRevSet.has(revKey)) return;
+                    const normalized = { ...docData, id: (docData.id !== undefined && docData.id !== null) ? docData.id : change.doc.id };
+
+                    if (idx > -1) {
                         const existing = list[idx];
-                        if (!existing.updatedAt || !data.updatedAt || data.updatedAt >= existing.updatedAt) {
-                            list[idx] = { ...existing, ...data };
+                        if (!existing.updatedAt || !normalized.updatedAt || Number(normalized.updatedAt) >= Number(existing.updatedAt)) {
+                            list[idx] = { ...existing, ...normalized };
                             changed = true;
                         }
                     } else {
-                        list.push(data);
+                        list.push(normalized);
                         changed = true;
                     }
                 });
@@ -4228,6 +4310,7 @@
             }
             isCustomMode = false;
             editingReviewIdx = null;
+            editingReviewId = null;
             editingReplyPostId = null;
             editingCustomerPostId = null;
             adminCollapsedIds.clear();
@@ -4356,16 +4439,13 @@
                 imgWrap.classList.remove('hidden');
                 imgEl.src = cfg.imgUrl;
                 const fitMode = cfg.imgFit || 'original';
-                if (fitMode === 'cover') {
-                    imgWrap.className = "relative w-full h-56 bg-cream overflow-hidden flex items-center justify-center";
-                    imgEl.className = "w-full h-full object-cover block";
-                } else {
-                    // 원본 사진 그대로 잘림 없이 컨테이너 너비에 자동 맞춤
-                    imgWrap.className = "relative w-full bg-cream overflow-hidden flex items-center justify-center";
-                    imgEl.className = "w-full h-auto max-h-[420px] object-contain block";
-                }
+                // 카드 안쪽 여백 안에 둥근 모서리(rounded 16px)로 깔끔하게 배치
+                imgWrap.className = "notice-img-wrap " + (fitMode === 'cover' ? "is-cover" : "is-original");
+                imgEl.className = "";
+                if (imgWrap.parentElement) imgWrap.parentElement.style.display = '';
             } else {
-                imgWrap.classList.add('hidden');
+                imgWrap.className = "notice-img-wrap hidden";
+                if (imgWrap.parentElement) imgWrap.parentElement.style.display = 'none';
             }
 
             if (badgeEl) badgeEl.textContent = cfg.badge || 'NOTICE';
@@ -5314,6 +5394,8 @@
         const REVIEWS_STORAGE_KEY = 'merrydam_reviews_v1';
         const REVIEWS_DELETED_KEY = 'merrydam_reviews_deleted_v1';
         const REVIEWS_PENDING_KEY = 'merrydam_reviews_pending_v1';
+        const REVIEWS_PENDING_DELETED_KEY = 'merrydam_reviews_pending_deleted_v1';
+        const REVIEWS_REST_BASE = "https://firestore.googleapis.com/v1/projects/merrydam/databases/(default)/documents/artifacts/merrydamhome/public/data";
 
         const defaultReviewsList = [
             {
@@ -5369,11 +5451,16 @@
         /* 삭제된 후기 ID = 이 기기 로컬 기록 + 클라우드 삭제기록(Firestore reviewsDeleted)의 합집합
            → 어느 기기에서 지웠든 모든 기기에서 다시 살아나지 않는다 */
         function getLocalDeletedReviewIds() {
+            const set = new Set();
             try {
                 const raw = localStorage.getItem(REVIEWS_DELETED_KEY);
-                if (raw) return new Set(JSON.parse(raw).map(String));
+                if (raw) JSON.parse(raw).forEach((id) => set.add(String(id)));
             } catch (e) {}
-            return new Set();
+            try {
+                const rawPendingDeleted = localStorage.getItem(REVIEWS_PENDING_DELETED_KEY);
+                if (rawPendingDeleted) JSON.parse(rawPendingDeleted).forEach((id) => set.add(String(id)));
+            } catch (e) {}
+            return set;
         }
 
         function getDeletedReviewIds() {
@@ -5422,6 +5509,139 @@
         window.removePendingReview = function(id) {
             savePendingReviews(getPendingReviews().filter((r) => String(r.id) !== String(id)));
         };
+
+        /* ---------------------------------------------------------
+           삭제 대기열(merrydam_reviews_pending_deleted_v1)
+           - 모바일·오프라인·즉시 이탈로 삭제 요청이 끊겨도 다음 접속 때 자동 재시도
+           - reviewsList 문서 DELETE + reviewsDeleted tombstone PATCH 둘 다 성공해야 대기열에서 제거
+        --------------------------------------------------------- */
+        function getPendingDeletedReviewIds() {
+            try {
+                const raw = localStorage.getItem(REVIEWS_PENDING_DELETED_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) return parsed.map(String).filter(Boolean);
+                }
+            } catch (e) {}
+            return [];
+        }
+        window.getPendingDeletedReviewIds = getPendingDeletedReviewIds;
+
+        function savePendingDeletedReviewIds(list) {
+            try {
+                localStorage.setItem(REVIEWS_PENDING_DELETED_KEY, JSON.stringify(Array.from(new Set((list || []).map(String)))));
+            } catch (e) {}
+        }
+
+        function addPendingDeletedReviewId(id) {
+            const key = String(id);
+            if (!key) return;
+            const list = getPendingDeletedReviewIds();
+            list.push(key);
+            savePendingDeletedReviewIds(list);
+        }
+        window.addPendingDeletedReviewId = addPendingDeletedReviewId;
+
+        function removePendingDeletedReviewId(id) {
+            const key = String(id);
+            savePendingDeletedReviewIds(getPendingDeletedReviewIds().filter((x) => x !== key));
+        }
+        window.removePendingDeletedReviewId = removePendingDeletedReviewId;
+
+        /* ---------------------------------------------------------
+           Firestore REST(keepalive) 헬퍼 — Firebase SDK 로딩 전·페이지 이탈 직후에도 요청 유지
+        --------------------------------------------------------- */
+        function reviewRestDocUrl(coll, id) {
+            return REVIEWS_REST_BASE + '/' + coll + '/' + encodeURIComponent(String(id)) + '?key=' + SECURITY_FIRESTORE_API_KEY;
+        }
+        function reviewRestCollectionUrl(coll) {
+            return REVIEWS_REST_BASE + '/' + coll + '?key=' + SECURITY_FIRESTORE_API_KEY;
+        }
+        function restSaveReviewDoc(coll, id, data) {
+            try {
+                return fetch(reviewRestDocUrl(coll, id), {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ fields: toFirestoreFields(data) }),
+                    keepalive: true
+                }).then(function (res) {
+                    if (!res.ok) throw new Error('Firestore REST PATCH ' + coll + ' ' + res.status);
+                    return true;
+                });
+            } catch (e) {
+                return Promise.reject(e);
+            }
+        }
+        function restDeleteReviewDoc(coll, id) {
+            try {
+                return fetch(reviewRestDocUrl(coll, id), { method: 'DELETE', keepalive: true })
+                    .then(function (res) {
+                        if (res.ok || res.status === 404) return true;
+                        throw new Error('Firestore REST DELETE ' + coll + ' ' + res.status);
+                    });
+            } catch (e) {
+                return Promise.reject(e);
+            }
+        }
+        async function restFetchReviewCollection(coll, timeoutMs) {
+            try {
+                const ctrl = ('AbortController' in window) ? new AbortController() : null;
+                const timer = setTimeout(function () { try { if (ctrl) ctrl.abort(); } catch (e) {} }, timeoutMs || 5000);
+                const url = reviewRestCollectionUrl(coll) + '&pageSize=300';
+                const res = await fetch(url, ctrl ? { signal: ctrl.signal, cache: 'no-store' } : { cache: 'no-store' });
+                clearTimeout(timer);
+                if (!res.ok) return null;
+                const data = await res.json();
+                const out = [];
+                (data.documents || []).forEach(function (docObj) {
+                    const obj = firestoreRestFieldsToObject(docObj.fields || {});
+                    const docId = String(docObj.name || '').split('/').pop();
+                    if (obj.id === undefined || obj.id === null) obj.id = docId;
+                    out.push({ docId: docId, data: obj });
+                });
+                return out;
+            } catch (e) {
+                return null;
+            }
+        }
+        window.restSaveReviewDoc = restSaveReviewDoc;
+        window.restDeleteReviewDoc = restDeleteReviewDoc;
+
+        let _reviewDeleteFlushRunning = false;
+        // 삭제 대기열 전송: DELETE reviewsList/{id} + PATCH reviewsDeleted/{id} (둘 다 keepalive)
+        window.flushPendingDeletedReviews = function flushPendingDeletedReviews() {
+            const pendingIds = getPendingDeletedReviewIds();
+            if (!pendingIds.length || _reviewDeleteFlushRunning) return Promise.resolve();
+            _reviewDeleteFlushRunning = true;
+            const jobs = pendingIds.map(function (id) {
+                return Promise.all([
+                    restDeleteReviewDoc('reviewsList', id),
+                    restSaveReviewDoc('reviewsDeleted', id, { id: String(id), deletedAt: Date.now() })
+                ]).then(function () {
+                    removePendingDeletedReviewId(id);
+                }).catch(function (err) {
+                    console.warn('Review delete retry pending:', id, err);
+                });
+            });
+            return Promise.all(jobs).then(function () { _reviewDeleteFlushRunning = false; }, function () { _reviewDeleteFlushRunning = false; });
+        };
+
+        // 작성·수정 대기열 전송: 남아 있는 내 후기를 REST(keepalive)로 다시 올린다
+        function flushPendingReviews() {
+            const pending = getPendingReviews();
+            if (!pending.length) return;
+            pending.forEach(function (r) {
+                if (!r || r.id === undefined || r.id === null) return;
+                const key = String(r.id);
+                if (getDeletedReviewIds().has(key)) { window.removePendingReview(key); return; }
+                restSaveReviewDoc('reviewsList', key, r).then(function () {
+                    window.removePendingReview(key);
+                }).catch(function (err) {
+                    console.warn('Review pending upload keeps queued:', key, err);
+                });
+            });
+        }
+        window.flushPendingReviews = flushPendingReviews;
 
         function loadReviewsFromLocal() {
             let list = null;
@@ -5476,6 +5696,7 @@
         window.saveReviewsToLocal = saveReviewsToLocal;
 
         let editingReviewIdx = null;
+        let editingReviewId = null;
         window.isReviewEditing = function() { return editingReviewIdx !== null; };
 
         function renderReviews() {
@@ -5497,7 +5718,7 @@
                                 <textarea id="edit-rev-content-${idx}" rows="4" class="w-full px-3 py-2 text-xs border border-rose rounded-lg bg-cream">${escapeHtml(r.content)}</textarea>
                                 <div class="flex justify-end gap-1.5">
                                     <button onclick="cancelEditReview()" class="px-3 py-1 bg-beige text-charcoal text-xs rounded-lg font-bold">취소</button>
-                                    <button onclick="saveEditReview(${idx})" class="px-3 py-1 bg-rose-dark text-white text-xs rounded-lg font-bold">저장</button>
+                                    <button type="button" onclick="saveEditReview(${idx})" class="px-3 py-1 bg-rose-dark text-white text-xs rounded-lg font-bold">저장</button>
                                 </div>
                             </div>
                         ` : `
@@ -5511,10 +5732,10 @@
                         </div>
                         <div class="flex items-center gap-1.5">
                             ${isAdmin ? `
-                                <button onclick="startEditReview(${idx})" class="px-2.5 py-1 rounded-lg bg-beige hover:bg-rose hover:text-white text-charcoal text-xs font-bold transition-colors" title="후기 수정">
+                                <button type="button" onclick="startEditReview(${idx})" class="px-2.5 py-1 rounded-lg bg-beige hover:bg-rose hover:text-white text-charcoal text-xs font-bold transition-colors" title="후기 수정">
                                     수정
                                 </button>
-                                <button onclick="deleteReview(${idx})" class="px-2.5 py-1 rounded-lg bg-red-100 hover:bg-red-600 hover:text-white text-red-600 text-xs font-bold transition-colors" title="후기 삭제">
+                                <button type="button" data-review-id="${escapeHtml(String(r.id))}" onclick="deleteReview(${idx}, this)" class="px-2.5 py-1 rounded-lg bg-red-100 hover:bg-red-600 hover:text-white text-red-600 text-xs font-bold transition-colors" title="후기 삭제">
                                     삭제
                                 </button>
                             ` : `
@@ -5530,53 +5751,85 @@
 
         function startEditReview(idx) {
             editingReviewIdx = idx;
+            editingReviewId = reviewsList[idx] ? String(reviewsList[idx].id) : null;
             renderReviews();
         }
 
         function cancelEditReview() {
             editingReviewIdx = null;
+            editingReviewId = null;
             renderReviews();
         }
 
         function saveEditReview(idx) {
-            reviewsList[idx].name = sanitizeInput(document.getElementById(`edit-rev-name-${idx}`).value);
-            reviewsList[idx].hall = sanitizeInput(document.getElementById(`edit-rev-hall-${idx}`).value);
-            reviewsList[idx].content = sanitizeInput(document.getElementById(`edit-rev-content-${idx}`).value);
-            reviewsList[idx].updatedAt = Date.now();
+            const inputIdx = (editingReviewIdx !== null) ? editingReviewIdx : idx;
+            const nameEl = document.getElementById(`edit-rev-name-${inputIdx}`);
+            const hallEl = document.getElementById(`edit-rev-hall-${inputIdx}`);
+            const contentEl = document.getElementById(`edit-rev-content-${inputIdx}`);
+            let targetIdx = idx;
+            if (editingReviewId !== null) {
+                const found = reviewsList.findIndex((r) => String(r.id) === editingReviewId);
+                if (found > -1) targetIdx = found;
+            }
+            const target = reviewsList[targetIdx];
+            if (!target || !nameEl || !hallEl || !contentEl) {
+                editingReviewIdx = null;
+                editingReviewId = null;
+                return;
+            }
+            target.name = sanitizeInput(nameEl.value);
+            target.hall = sanitizeInput(hallEl.value);
+            target.content = sanitizeInput(contentEl.value);
+            target.updatedAt = Date.now();
             saveReviewsToLocal();
-            pushReviewToCloud(reviewsList[idx], '고객 후기 수정');
+            pushReviewToCloud(target, '고객 후기 수정');
             editingReviewIdx = null;
+            editingReviewId = null;
             renderReviews();
             showToast("✅ 고객 후기가 수정되어 저장되었습니다.");
         }
 
         // 후기 1건을 클라우드에 올리고, 실패하면 대기열에 남겨 나중에 다시 올린다
+        // 1차: Firestore REST(keepalive)로 즉시 기록 → SDK 로딩 전·페이지 이탈 직후에도 유실 방지
+        // 2차: REST 실패 시 Firebase SDK로 재시도 → 실패하면 대기열에서 다음 접속 때 자동 재전송
         function pushReviewToCloud(review, what) {
             addPendingReview(review);
-            if (!window.syncReviewToCloud) return;
-            window.syncReviewToCloud(review).then(function () {
+            restSaveReviewDoc('reviewsList', review.id, review).then(function () {
                 window.removePendingReview(review.id);
-            }).catch(function (err) {
-                if (window.reportCloudSaveError) window.reportCloudSaveError(what || '고객 후기', err);
+            }).catch(function (restErr) {
+                if (window.syncReviewToCloud) {
+                    window.syncReviewToCloud(review).then(function () {
+                        window.removePendingReview(review.id);
+                    }).catch(function (sdkErr) {
+                        if (window.reportCloudSaveError) window.reportCloudSaveError(what || '고객 후기', sdkErr || restErr);
+                    });
+                } else if (window.reportCloudSaveError) {
+                    window.reportCloudSaveError(what || '고객 후기', restErr);
+                }
             });
         }
 
-        function deleteReview(idx) {
-            const target = reviewsList[idx];
-            if (target) {
-                // 1) 이 기기 기록 2) 클라우드 문서 삭제 3) 클라우드 삭제기록(tombstone) 기록
-                markReviewDeleted(target.id);
-                window.removePendingReview(target.id);
-                if (window.deleteReviewFromCloud) {
-                    window.deleteReviewFromCloud(target.id).catch(function (err) {
-                        if (window.reportCloudSaveError) window.reportCloudSaveError('고객 후기 삭제', err);
-                    });
-                }
-                if (window.syncReviewDeletedToCloud) {
-                    window.syncReviewDeletedToCloud(target.id).catch(function (err) {
-                        console.warn('Review tombstone write skipped:', err);
-                    });
-                }
+        function deleteReview(idx, el) {
+            let target = null;
+            const idAttr = el && el.dataset ? el.dataset.reviewId : '';
+            if (idAttr !== undefined && idAttr !== null && idAttr !== '') {
+                target = reviewsList.find((r) => String(r.id) === String(idAttr)) || null;
+                if (target) idx = reviewsList.indexOf(target);
+            } else {
+                target = reviewsList[idx];
+            }
+            if (!target) return;
+            const targetId = String(target.id);
+            // 1) 이 기기 삭제 기록 2) 작성 대기열 정리 3) 삭제 대기열 등록 후 REST(keepalive)로 즉시 전송
+            //    → 모바일에서 눌러도 reviewsList 문서 DELETE + reviewsDeleted 기록 PATCH가 바로 나가고,
+            //      실패하면 대기열(merrydam_reviews_pending_deleted_v1)에 남아 다음 접속 때 자동 재시도된다.
+            markReviewDeleted(targetId);
+            window.removePendingReview(targetId);
+            addPendingDeletedReviewId(targetId);
+            window.flushPendingDeletedReviews();
+            // Firebase SDK 쪽 삭제도 함께 시도 (REST와 별개로 idempotent, 실패해도 대기열이 재시도)
+            if (window.deleteReviewFromCloud) {
+                window.deleteReviewFromCloud(targetId).catch(function () {});
             }
             reviewsList.splice(idx, 1);
             saveReviewsToLocal();
@@ -5613,6 +5866,74 @@
             showToast("💝 소중한 후기가 등록되었습니다! 후기 이벤트 혜택 대상자로 기록됩니다.");
         }
         window.renderReviews = renderReviews;
+
+        /* 다른 기기에서 작성·수정·삭제한 후기를 Firebase SDK 로딩 전에도 즉시 반영하는 REST 초기 동기화
+           - 클라우드 최신 목록 + 삭제기록(tombstone)을 합쳐 로컬 캐시·대기열과 병합
+           - Firestore 첫 서버 스냅샷이 이미 끝났다면 늦게 도착한 REST 응답은 무시해 최신 상태를 덮지 않는다 */
+        async function pullReviewsViaRest() {
+            try {
+                const results = await Promise.all([
+                    restFetchReviewCollection('reviewsList', 5000),
+                    restFetchReviewCollection('reviewsDeleted', 5000)
+                ]);
+                const cloudDocs = results[0];
+                const delDocs = results[1];
+                if (!Array.isArray(cloudDocs)) return;
+                if (window.__reviewsServerSyncDone) return;
+
+                const deleted = getLocalDeletedReviewIds();
+                if (Array.isArray(delDocs)) {
+                    const cloudDeleted = new Set();
+                    delDocs.forEach(function (d) {
+                        const dd = (d && d.data) || {};
+                        const key = String((dd.id !== undefined && dd.id !== null) ? dd.id : (d.docId || ''));
+                        if (key) { cloudDeleted.add(key); deleted.add(key); }
+                    });
+                    window.__cloudDeletedReviewIds = cloudDeleted;
+                }
+                saveDeletedReviewIds(deleted);
+
+                const pending = getPendingReviews().filter((r) => r && r.id !== undefined && r.id !== null && !deleted.has(String(r.id)));
+                const merged = [];
+                cloudDocs.forEach(function (d) {
+                    const dd = (d && d.data) || {};
+                    const key = String((dd.id !== undefined && dd.id !== null) ? dd.id : (d.docId || ''));
+                    if (!key || deleted.has(key)) return;
+                    const pIdx = pending.findIndex((p) => String(p.id) === key);
+                    if (pIdx > -1) {
+                        const p = pending[pIdx];
+                        pending.splice(pIdx, 1);
+                        if ((Number(p.updatedAt) || 0) >= (Number(dd.updatedAt) || 0)) { merged.push(p); return; }
+                        window.removePendingReview(p.id);
+                    }
+                    merged.push(dd);
+                });
+                pending.forEach(function (p) {
+                    if (!deleted.has(String(p.id)) && !merged.some((m) => String(m.id) === String(p.id))) merged.push(p);
+                });
+                sortReviews(merged);
+                reviewsList.length = 0;
+                merged.forEach((r) => reviewsList.push(r));
+                saveReviewsToLocal();
+                if (!(window.isReviewEditing && window.isReviewEditing())) renderReviews();
+            } catch (e) {
+                console.warn('Review REST initial pull skipped:', e);
+            }
+        }
+        window.pullReviewsViaRest = pullReviewsViaRest;
+
+        // 접속 시 미전송 대기열(삭제·작성·수정) 자동 재전송 + 온라인 복귀·페이지 이탈 시 재시도
+        try {
+            if (getPendingDeletedReviewIds().length) window.flushPendingDeletedReviews();
+            if (getPendingReviews().length) flushPendingReviews();
+        } catch (e) {}
+        window.addEventListener('online', function () {
+            try { window.flushPendingDeletedReviews(); flushPendingReviews(); pullReviewsViaRest(); } catch (e) {}
+        });
+        window.addEventListener('pagehide', function () {
+            try { window.flushPendingDeletedReviews(); } catch (e) {}
+        });
+        pullReviewsViaRest();
 
         /* ==========================================
            5. 실시간 할인 견적 계산기 & 상담 폼 연동
@@ -6770,6 +7091,7 @@
             renderReviews();
             renderQnaBoard();
             updateCalculator();
+            try { window.flushPendingDeletedReviews && window.flushPendingDeletedReviews(); } catch (e) {}
             try {
                 if (localStorage.getItem(CALC_PRIVACY_KEY) === '1') toggleCalcPrivacy(true);
             } catch (e) {}
