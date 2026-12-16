@@ -3603,6 +3603,40 @@
             try { localStorage.setItem(VISIT_HISTORY_KEY, JSON.stringify((arr || []).slice(-200))); } catch (e) {}
         }
 
+        // Firestore REST(keepalive) 즉시 기록 — Firebase SDK 로딩·페이지 이탈과 무관하게 부정클릭 증빙이 바로 남도록 보강
+        const SECURITY_FIRESTORE_API_KEY = "AIzaSyCSUS-Abc_Rtxtxq6wYLhlsFxwA1erbBjk";
+        const SECURITY_FIRESTORE_COLLECTION_URL = "https://firestore.googleapis.com/v1/projects/merrydam/databases/(default)/documents/artifacts/merrydamhome/public/data/securityLogs/";
+        function toFirestoreValue(v) {
+            if (v === null) return { nullValue: null };
+            if (Array.isArray(v)) {
+                return { arrayValue: { values: v.filter((x) => x !== undefined).map(toFirestoreValue) } };
+            }
+            if (typeof v === 'boolean') return { booleanValue: v };
+            if (typeof v === 'number') return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+            if (typeof v === 'string') return { stringValue: v };
+            if (typeof v === 'object') {
+                const fields = {};
+                Object.keys(v).forEach((k) => { if (v[k] !== undefined) fields[k] = toFirestoreValue(v[k]); });
+                return { mapValue: { fields } };
+            }
+            return { nullValue: null };
+        }
+        function toFirestoreFields(obj) {
+            const fields = {};
+            Object.keys(obj).forEach((k) => { if (obj[k] !== undefined) fields[k] = toFirestoreValue(obj[k]); });
+            return fields;
+        }
+        function syncSecurityLogViaRest(logItem) {
+            try {
+                if (!logItem || !logItem.id) return;
+                const url = SECURITY_FIRESTORE_COLLECTION_URL + encodeURIComponent(String(logItem.id)) + '?key=' + SECURITY_FIRESTORE_API_KEY;
+                const body = JSON.stringify({ fields: toFirestoreFields(logItem) });
+                fetch(url, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: true })
+                    .then((res) => { if (!res.ok) console.warn('Security log REST status:', res.status); })
+                    .catch(() => {});
+            } catch (e) {}
+        }
+
         function collectAdEvidence() {
             const params = new URLSearchParams(window.location.search);
             const adParams = {};
@@ -3707,6 +3741,8 @@
                 window.__pendingSecurityLogs = window.__pendingSecurityLogs || [];
                 window.__pendingSecurityLogs.push(logItem);
             }
+            // 같은 문서 ID로 Firestore REST에 keepalive 즉시 기록(재방문·새로고침으로 페이지를 빨리 떠나도 증빙 보존)
+            syncSecurityLogViaRest(logItem);
             renderSecurityLogs();
             return logItem;
         }
