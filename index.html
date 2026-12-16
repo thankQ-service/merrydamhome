@@ -2349,6 +2349,21 @@
         </div>
     </div>
 
+    <!-- 모달 3: 비정상 반복 접속(부정클릭) 경고 모달 — 누가 봐도 부정클릭인 기준을 충족할 때만 노출 -->
+    <div id="fraud-warning-modal" class="fixed inset-0 z-[70] hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" role="alertdialog" aria-modal="true" aria-labelledby="fraud-warning-title">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border-2 border-red-600 text-center space-y-4">
+            <div class="w-14 h-14 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center text-2xl mx-auto">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h4 id="fraud-warning-title" class="font-display text-xl font-bold text-charcoal">비정상 반복 접속이 감지되었습니다</h4>
+            <p class="text-xs sm:text-sm text-charcoal/80 leading-relaxed">
+                비정상 반복 접속이 감지되어 접속 IP·단말기 정보·시각이 자동 채증·기록되었습니다. 메리담은 네이버 검색광고 부정클릭(무효클릭) 방지와 환급 증빙을 위해 반복 광고 접속을 기록합니다.
+            </p>
+            <div id="fraud-warning-info" class="bg-red-50 border border-red-200 rounded-2xl p-3.5 text-left text-xs text-charcoal space-y-1"></div>
+            <button type="button" onclick="closeFraudWarningModal()" class="w-full py-3.5 rounded-xl bg-charcoal text-white text-xs sm:text-sm font-bold">확인했습니다</button>
+        </div>
+    </div>
+
     <!-- 모달 4: [관리자 전용] 네이버 부정클릭 & 해킹 보안 로그 대시보드 -->
     <div id="security-dashboard-modal" class="fixed inset-0 z-[65] hidden bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-3xl w-full max-h-[88vh] flex flex-col overflow-hidden shadow-2xl border-2 border-emerald-600">
@@ -3606,8 +3621,9 @@
             const nKeyword = adParams.n_keyword || adParams.n_query || '';
             const isNaverAd = Boolean(nKeyword || adParams.n_media || adParams.NaPm || adParams.n_ad);
             const isGoogleAd = Boolean(adParams.gclid);
-            const isUtm = Boolean(adParams.utm_source);
-            const isAdTraffic = isNaverAd || isGoogleAd || isUtm;
+            const isUtm = Boolean(adParams.utm_source || adParams.utm_medium || adParams.utm_campaign);
+            // 경고 기준의 '광고 유입'은 네이버(n_keyword/n_query/n_media/NaPm/n_ad)와 구글(gclid)만 해당 (UTM 단독은 일반 유입으로 취급)
+            const isAdTraffic = isNaverAd || isGoogleAd;
             let adSource = '';
             if (isNaverAd) adSource = 'naver';
             else if (isGoogleAd) adSource = 'google';
@@ -3617,7 +3633,7 @@
                 : (isGoogleAd
                     ? `[구글광고 유입] gclid:${String(adParams.gclid).slice(0, 24)}... / utm_source:${adParams.utm_source || '-'}`
                     : (isUtm ? `[UTM 유입] source:${adParams.utm_source || '-'} / medium:${adParams.utm_medium || '-'} / campaign:${adParams.utm_campaign || '-'}` : ''));
-            return { params, adParams, urlParams, nKeyword, isAdTraffic, isNaverAd, isGoogleAd, adSource, adLabel };
+            return { params, adParams, urlParams, nKeyword, isAdTraffic, isNaverAd, isGoogleAd, isUtm, adSource, adLabel };
         }
 
         function collectDeviceEvidence() {
@@ -3695,11 +3711,35 @@
             return logItem;
         }
 
+        // 현재 페이지 이동 유형(reload=새로고침 / navigate=재진입·이동 / back_forward=뒤로가기)
+        function getNavigationType() {
+            try {
+                const entries = performance.getEntriesByType ? performance.getEntriesByType('navigation') : [];
+                if (entries && entries[0] && entries[0].type) return entries[0].type;
+                if (performance.navigation) {
+                    const t = performance.navigation.type;
+                    if (t === 1) return 'reload';
+                    if (t === 2) return 'back_forward';
+                }
+            } catch (e) {}
+            return 'navigate';
+        }
+        function getAdClickId(adParams) {
+            // 네이버/구글 광고 클릭을 구분하는 고유 클릭 식별자(서로 다른 값이면 별개의 실제 광고 클릭으로 판단)
+            if (adParams.gclid) return 'g:' + String(adParams.gclid).slice(0, 160);
+            if (adParams.NaPm) return 'n:' + String(adParams.NaPm).slice(0, 160);
+            if (adParams.n_ad) return 'ad:' + String(adParams.n_ad).slice(0, 160);
+            return '';
+        }
+
         // 네이버 검색광고(n_keyword/n_query, n_media, n_ad, NaPm) 및 Google 광고(gclid)·UTM 유입의 반복 접속을 조용히 채증
         async function runAdClickFraudGuard() {
             const now = Date.now();
             const ad = collectAdEvidence();
             const fp = getDeviceFingerprint();
+            const navigationType = getNavigationType();
+            const isReload = navigationType === 'reload';
+            const adClickId = getAdClickId(ad.adParams);
 
             // IP 조회와 Firestore 보안 로그 첫 스냅샷은 백그라운드에서만 기다린다(화면은 이미 표시됨)
             try { if (window.startFirebaseSync) window.startFirebaseSync(); } catch (e) {}
@@ -3720,10 +3760,13 @@
                 timestamp: l.timestamp,
                 fingerprint: l.fingerprint || '',
                 ip: l.ip || '',
-                isAdTraffic: typeof l.isAdTraffic === 'boolean' ? l.isAdTraffic : /광고/.test(String(l.type || ''))
+                isAdTraffic: typeof l.isAdTraffic === 'boolean' ? l.isAdTraffic : /광고/.test(String(l.type || '')),
+                isReload: l.isReload === true || l.navigationType === 'reload',
+                adClickId: l.adClickId || ''
             }));
             const localVisits = localHistory.map((v) => ({
-                timestamp: v.timestamp, fingerprint: v.fingerprint || '', ip: v.ip || '', isAdTraffic: Boolean(v.isAdTraffic)
+                timestamp: v.timestamp, fingerprint: v.fingerprint || '', ip: v.ip || '',
+                isAdTraffic: Boolean(v.isAdTraffic), isReload: v.isReload === true, adClickId: v.adClickId || ''
             }));
             const dedup = new Map();
             [...cloudVisits, ...localVisits].forEach((v) => { dedup.set(String(v.timestamp) + '|' + String(v.fingerprint || ''), v); });
@@ -3733,20 +3776,44 @@
                 v.fingerprint === fp || (isIpAvailable(visitorIp) && v.ip === visitorIp)
             );
             const oneHourAgo = now - 60 * 60 * 1000;
+            const tenMinAgo = now - 10 * 60 * 1000;
             const inLastHour = sameVisitorPrior.filter((v) => v.timestamp >= oneHourAgo);
+            const inLast10Min = sameVisitorPrior.filter((v) => v.timestamp >= tenMinAgo);
             const inLast24h = sameVisitorPrior.filter((v) => v.timestamp >= now - 24 * 60 * 60 * 1000);
-            const visitCount1h = inLastHour.length + 1;
+            const visitCount1h = inLastHour.length + 1;          // 새로고침 포함 전체 접속 수
+            const visitCount10min = inLast10Min.length + 1;
             const visitCount24h = inLast24h.length + 1;
+            // 실제 재진입(새로고침이 아닌 이동)만 센 횟수 — 실수 새로고침·더블클릭을 경고에서 제외하기 위함
+            const actualEntryCount1h = inLastHour.filter((v) => !v.isReload).length + (isReload ? 0 : 1);
+            const actualEntryCount10min = inLast10Min.filter((v) => !v.isReload).length + (isReload ? 0 : 1);
+            const reloadCount1h = inLastHour.filter((v) => v.isReload).length + (isReload ? 1 : 0);
+            // 서로 다른 NaPm/gclid 광고 클릭 ID 수
+            const distinctAdClickIds = new Set();
+            inLastHour.forEach((v) => { if (v.adClickId) distinctAdClickIds.add(v.adClickId); });
+            if (adClickId) distinctAdClickIds.add(adClickId);
             const prevVisit = sameVisitorPrior.length ? sameVisitorPrior[sameVisitorPrior.length - 1] : null;
             const secondsSincePrevVisit = prevVisit ? Math.max(0, Math.round((now - prevVisit.timestamp) / 1000)) : null;
 
-            // 광고 유입 1시간 내 3회 이상 반복 클릭, 또는 1시간 내 6회 이상 과도 접속이면 부정클릭 의심으로 표시(팝업 없음)
+            // 경고 팝업은 '누가 봐도 부정클릭'이면서 실수 새로고침·더블클릭이 아닌 경우에만:
+            //  - 새로고침(reload)은 원칙적으로 경고 제외 (단, 1시간 내 15회 이상 극단적 폭주는 예외)
+            //  - (A) 광고 유입(n_keyword/n_query/n_media/NaPm/n_ad/gclid): 1시간 내 3회 이상 + 실제 재진입 2회 이상 또는 서로 다른 NaPm/gclid 2개 이상
+            //  - (B) 일반 유입: 10분 내 실제 재진입 10회 이상 또는 1시간 내 15회 이상
+            const isExtremeBurst = visitCount1h >= 15;
             const suspicionReasons = [];
-            if (ad.isAdTraffic && visitCount1h >= 3) suspicionReasons.push(`광고 유입 1시간 내 ${visitCount1h}회 반복 접속(기준 3회 이상)`);
-            if (visitCount1h >= 6) suspicionReasons.push(`1시간 내 ${visitCount1h}회 과도 접속(기준 6회 이상)`);
+            if (isExtremeBurst) suspicionReasons.push(`1시간 내 ${visitCount1h}회 과도 접속(기준 15회 이상)`);
+            if (!isReload) {
+                if (ad.isAdTraffic && visitCount1h >= 3) {
+                    if (actualEntryCount1h >= 2 || distinctAdClickIds.size >= 2) {
+                        suspicionReasons.push(`광고 유입 1시간 내 ${visitCount1h}회 반복 접속(기준 3회 이상 · 실제 재진입 ${actualEntryCount1h}회${distinctAdClickIds.size >= 2 ? ` · 서로 다른 광고 클릭ID ${distinctAdClickIds.size}개` : ''})`);
+                    }
+                } else if (!ad.isAdTraffic) {
+                    if (actualEntryCount10min >= 10) suspicionReasons.push(`일반 유입 10분 내 ${actualEntryCount10min}회 실제 재진입(기준 10회 이상)`);
+                    if (actualEntryCount1h >= 15 && !isExtremeBurst) suspicionReasons.push(`일반 유입 1시간 내 ${actualEntryCount1h}회 과도 접속(기준 15회 이상)`);
+                }
+            }
             const isFraudSuspected = suspicionReasons.length > 0;
 
-            const detail = `${ad.isAdTraffic ? ad.adLabel : '[일반/직접 유입] 정상 방문'} (1시간 내 ${visitCount1h}회 접속${secondsSincePrevVisit !== null ? `, 직전 접속 ${secondsSincePrevVisit}초 전` : ', 첫 접속'})`;
+            const detail = `${ad.isAdTraffic ? ad.adLabel : (ad.isUtm ? ad.adLabel : '[일반/직접 유입] 정상 방문')} (1시간 내 ${visitCount1h}회 접속 · 실제 재진입 ${actualEntryCount1h}회${reloadCount1h ? ` · 새로고침 ${reloadCount1h}회` : ''}${secondsSincePrevVisit !== null ? `, 직전 접속 ${secondsSincePrevVisit}초 전` : ', 첫 접속'})`;
 
             const savedLog = recordSecurityEvent(
                 isFraudSuspected ? "🚨 부정클릭 의심" : (ad.isAdTraffic ? (ad.isNaverAd ? "네이버광고 유입" : "광고 유입") : "일반 방문"),
@@ -3772,7 +3839,15 @@
                     fullUrl: window.location.href,
                     adEntryPath: window.location.pathname + (window.location.search || ''),
                     visitCount1h: visitCount1h,
+                    visitCount10min: visitCount10min,
                     visitCount24h: visitCount24h,
+                    actualEntryCount1h: actualEntryCount1h,
+                    actualEntryCount10min: actualEntryCount10min,
+                    reloadCount1h: reloadCount1h,
+                    distinctAdIdCount1h: distinctAdClickIds.size,
+                    navigationType: navigationType,
+                    isReload: isReload,
+                    adClickId: adClickId,
                     secondsSincePrevVisit: secondsSincePrevVisit,
                     prevVisitTimestamp: prevVisit ? prevVisit.timestamp : null,
                     prevVisitTimeKst: prevVisit ? formatKstDateTime(prevVisit.timestamp) : null,
@@ -3784,10 +3859,26 @@
 
             // 다음 접속 때 직전 접속 간격·누적 횟수를 계산할 수 있도록 이 기기 방문 이력 저장
             // (클라우드 로그와 타임스탬프가 정확히 같아야 다음 접속에서 중복 집계되지 않음)
-            const nextHistory = localHistory.concat([{ timestamp: savedLog.timestamp, fingerprint: fp, ip: visitorIp, isAdTraffic: ad.isAdTraffic }]).slice(-200);
+            const nextHistory = localHistory.concat([{ timestamp: savedLog.timestamp, fingerprint: fp, ip: visitorIp, isAdTraffic: ad.isAdTraffic, isReload: isReload, adClickId: adClickId }]).slice(-200);
             saveVisitHistory(nextHistory);
             renderSecurityLogs();
+            // 명백한 부정클릭 기준을 충족한 경우에만 경고 알림 표시 (일반·경미한 재방문은 조용히 기록만)
+            if (isFraudSuspected) showFraudWarningModal(savedLog);
             return savedLog;
+        }
+
+        function showFraudWarningModal(logItem) {
+            const box = document.getElementById('fraud-warning-info');
+            if (box && logItem) {
+                const reasons = (logItem.suspicionReasons || []).join(' / ');
+                box.innerHTML = `• 접속 IP: <b>${secEsc(logItem.ip)}</b><br>• 단말기 지문: <b>${secEsc(logItem.fingerprint)}</b><br>• 누적 접속: <b>10분 내 ${secEsc(logItem.visitCount10min || 1)}회 · 1시간 내 ${secEsc(logItem.visitCount1h || 1)}회</b> (실제 재진입 ${secEsc(logItem.actualEntryCount1h || 0)}회)<br>• 채증 시각: <b>${secEsc(logItem.kst || logItem.timeStr)}</b>${reasons ? `<br>• 감지 사유: <b>${secEsc(reasons)}</b>` : ''}`;
+            }
+            const modal = document.getElementById('fraud-warning-modal');
+            if (modal) modal.classList.remove('hidden');
+        }
+        function closeFraudWarningModal() {
+            const modal = document.getElementById('fraud-warning-modal');
+            if (modal) modal.classList.add('hidden');
         }
 
         function initAdClickFraudGuard() {
@@ -3820,7 +3911,11 @@
             add('한국 시각', item.kst || item.timeStr || '');
             add('공인 IP', item.ip || '');
             add('단말기 지문', item.fingerprint || '');
+            if (item.navigationType) add('접속 방식', (item.isReload ? '페이지 새로고침(reload)' : (item.navigationType === 'navigate' ? '재진입/일반 이동(navigate)' : item.navigationType)) + (item.reloadCount1h ? ` · 1시간 내 새로고침 ${item.reloadCount1h}회` : ''));
+            if (item.visitCount10min) add('10분 내 접속', `${item.visitCount10min}회`);
             if (item.visitCount1h) add('1시간 내 접속', `${item.visitCount1h}회` + (item.visitCount24h ? ` (24시간 ${item.visitCount24h}회)` : ''));
+            if (typeof item.actualEntryCount1h !== 'undefined') add('실제 재진입(새로고침 제외)', `${item.actualEntryCount1h}회` + (typeof item.actualEntryCount10min !== 'undefined' ? ` (10분 내 ${item.actualEntryCount10min}회)` : ''));
+            if (item.adClickId) add('광고 클릭 ID(NaPm/gclid)', item.adClickId + (item.distinctAdIdCount1h > 1 ? ` (1시간 내 서로 다른 ID ${item.distinctAdIdCount1h}개)` : ''));
             if (item.secondsSincePrevVisit !== null && typeof item.secondsSincePrevVisit !== 'undefined') add('직전 접속 간격', `${item.secondsSincePrevVisit}초 전` + (item.prevVisitTimeKst ? ` (${item.prevVisitTimeKst})` : ''));
             else if (item.eventKind === 'visit') add('직전 접속 간격', '이전 접속 없음(첫 접속)');
             if (item.fullUrl || item.pageUrl) add('유입 URL', item.pageUrl || item.fullUrl);
@@ -3893,7 +3988,8 @@
             window.securityLogs.forEach((l, i) => {
                 lines.push(`${i + 1}. [${l.kst || l.timeStr || ''}] 유형: ${l.type || ''}${l.isSuspicious ? ' (부정클릭 의심)' : ''}`);
                 lines.push(`   · IP: ${l.ip || '-'} | 단말기 지문: ${l.fingerprint || '-'}`);
-                if (l.visitCount1h) lines.push(`   · 1시간 내 접속: ${l.visitCount1h}회${l.visitCount24h ? ` / 24시간 ${l.visitCount24h}회` : ''} | 직전 접속 간격: ${(l.secondsSincePrevVisit === null || typeof l.secondsSincePrevVisit === 'undefined') ? '이전 접속 없음' : l.secondsSincePrevVisit + '초 전'}${l.prevVisitTimeKst ? ` (${l.prevVisitTimeKst})` : ''}`);
+                if (l.visitCount1h) lines.push(`   · 접속 횟수: ${l.visitCount10min ? `10분 내 ${l.visitCount10min}회 / ` : ''}1시간 내 ${l.visitCount1h}회${l.visitCount24h ? ` / 24시간 ${l.visitCount24h}회` : ''}${typeof l.actualEntryCount1h !== 'undefined' ? ` (실제 재진입 ${l.actualEntryCount1h}회${l.reloadCount1h ? `, 새로고침 ${l.reloadCount1h}회` : ''})` : ''} | 직전 접속 간격: ${(l.secondsSincePrevVisit === null || typeof l.secondsSincePrevVisit === 'undefined') ? '이전 접속 없음' : l.secondsSincePrevVisit + '초 전'}${l.prevVisitTimeKst ? ` (${l.prevVisitTimeKst})` : ''}`);
+                if (l.navigationType) lines.push(`   · 접속 방식: ${l.navigationType}${l.isReload ? ' (새로고침)' : ''}${l.adClickId ? ` | 광고 클릭 ID: ${l.adClickId}` : ''}`);
                 if (l.suspicionReasons && l.suspicionReasons.length) lines.push(`   · 의심 사유: ${l.suspicionReasons.join(' / ')}`);
                 if (l.pageUrl) lines.push(`   · 유입 URL: ${l.pageUrl}`);
                 if (l.adEntryPath) lines.push(`   · 유입 경로: ${l.adEntryPath}`);
