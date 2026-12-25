@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>메리담 (MERRYDAM) | 대표부부 직접 운영 결혼식 축의대 대행</title>
     <meta name="description" content="결혼식 축의대 대행 메리담. 대표부부 직접 현장 운영, 실시간 전자 축의대 장부, 유튜브 라이브 촬영, 서울·경기·인천 출장. 한측형 30만 원·양측형 55만 원, 카카오톡 채널 상담 및 블로그 안내.">
     <meta name="keywords" content="축의대 대행, 결혼식 축의대, 축의대 추천, 메리담, MERRYDAM, 대표부부 축의대, 전자 축의대 장부, 서울 경기 인천 축의대">
@@ -3546,6 +3547,17 @@
                 .replace(/"/g, "&quot;")
                 .replace(/'/g, "&#039;");
         }
+        // onclick 등 HTML 속성 안 JS 문자열 컨텍스트 전용 이스케이프 (HTML 엔티티 복원 후에도 문자열 탈출 불가)
+        function escapeJsAttr(str) {
+            if (str === null || typeof str === "undefined") return "";
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/\\/g, "\\\\")
+                .replace(/'/g, "\\u0027")
+                .replace(/"/g, "&quot;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
 
         // 해킹 방지: 입력값 내 악성 스크립트(<script>, onerror=, javascript: 등) 감지 및 무력화
         function sanitizeInput(str) {
@@ -3664,6 +3676,28 @@
         function isIpAvailable(ip) {
             return Boolean(ip) && !/^IP-/.test(String(ip)) && String(ip) !== '조회중';
         }
+        // 보안 로그 개인정보 최소화: 공개 읽기 규칙이 유지되는 동안 방문자 전체 IP를 그대로 저장하지 않는다.
+        //  · ip      : 앞 2옥텟(IPv4) / 앞 3그룹(IPv6)만 남긴 마스킹 값 (표시·증빙용)
+        //  · ipHash  : 솔트 SHA-256 해시 (부정클릭 감지의 동일 방문자 비교 전용, 원문 복원 불가)
+        //  · 기존 로그(전체 IP 저장분)는 그대로 두고 비교 시 하위호환 처리한다.
+        function maskIpForLog(ip) {
+            const raw = String(ip == null ? '' : ip).trim();
+            if (!raw || !isIpAvailable(raw)) return raw || 'IP-조회실패';
+            if (raw.indexOf(':') === -1) {
+                const parts = raw.split('.');
+                if (parts.length === 4) return parts[0] + '.' + parts[1] + '.*.*';
+                return raw;
+            }
+            const groups = raw.split(':');
+            return groups.slice(0, 3).join(':') + ':*:*:*:*:*';
+        }
+        function hashIpForLog(ip) {
+            const raw = String(ip == null ? '' : ip).trim();
+            if (!raw || !isIpAvailable(raw)) return '';
+            return sha256HexSync('merrydam-sec-ip-2026|' + raw);
+        }
+        window.maskIpForLog = maskIpForLog;
+        window.hashIpForLog = hashIpForLog;
 
         // ── 부정클릭 증빙 수집 도우미(광고 파라미터·기기·화면·로컬 방문 이력) ──
         const SECURITY_LOG_CACHE_KEY = 'merrydam_security_logs_v1';
@@ -3833,7 +3867,8 @@
                 kst: kst,
                 isoUtc: now.toISOString(),
                 localTimeStr: now.toLocaleString('ko-KR'),
-                ip: visitorIp,
+                ip: maskIpForLog(visitorIp),
+                ipHash: hashIpForLog(visitorIp),
                 fingerprint: getDeviceFingerprint(),
                 type: type,
                 detail: detail,
@@ -3915,20 +3950,24 @@
                 timestamp: l.timestamp,
                 fingerprint: l.fingerprint || '',
                 ip: l.ip || '',
+                ipHash: l.ipHash || '',
                 isAdTraffic: typeof l.isAdTraffic === 'boolean' ? l.isAdTraffic : /광고/.test(String(l.type || '')),
                 isReload: l.isReload === true || l.navigationType === 'reload',
                 adClickId: l.adClickId || ''
             }));
             const localVisits = localHistory.map((v) => ({
-                timestamp: v.timestamp, fingerprint: v.fingerprint || '', ip: v.ip || '',
+                timestamp: v.timestamp, fingerprint: v.fingerprint || '', ip: v.ip || '', ipHash: v.ipHash || '',
                 isAdTraffic: Boolean(v.isAdTraffic), isReload: v.isReload === true, adClickId: v.adClickId || ''
             }));
             const dedup = new Map();
             [...cloudVisits, ...localVisits].forEach((v) => { dedup.set(String(v.timestamp) + '|' + String(v.fingerprint || ''), v); });
             const priorVisits = Array.from(dedup.values()).sort((a, b) => a.timestamp - b.timestamp);
 
+            const myIpHash = hashIpForLog(visitorIp);
             const sameVisitorPrior = priorVisits.filter((v) =>
-                v.fingerprint === fp || (isIpAvailable(visitorIp) && v.ip === visitorIp)
+                v.fingerprint === fp
+                || (myIpHash && v.ipHash && v.ipHash === myIpHash)
+                || (isIpAvailable(visitorIp) && v.ip === visitorIp)
             );
             const oneHourAgo = now - 60 * 60 * 1000;
             const tenMinAgo = now - 10 * 60 * 1000;
@@ -4014,7 +4053,7 @@
 
             // 다음 접속 때 직전 접속 간격·누적 횟수를 계산할 수 있도록 이 기기 방문 이력 저장
             // (클라우드 로그와 타임스탬프가 정확히 같아야 다음 접속에서 중복 집계되지 않음)
-            const nextHistory = localHistory.concat([{ timestamp: savedLog.timestamp, fingerprint: fp, ip: visitorIp, isAdTraffic: ad.isAdTraffic, isReload: isReload, adClickId: adClickId }]).slice(-200);
+            const nextHistory = localHistory.concat([{ timestamp: savedLog.timestamp, fingerprint: fp, ip: maskIpForLog(visitorIp), ipHash: myIpHash, isAdTraffic: ad.isAdTraffic, isReload: isReload, adClickId: adClickId }]).slice(-200);
             saveVisitHistory(nextHistory);
             renderSecurityLogs();
             // 명백한 부정클릭 기준을 충족한 경우에만 경고 알림 표시 (일반·경미한 재방문은 조용히 기록만)
@@ -4453,11 +4492,16 @@
             if (contentEl) contentEl.textContent = cfg.content || '';
             if (btnTextEl) btnTextEl.textContent = cfg.btnText || '자세히 보기';
             if (btnEl) {
-                btnEl.href = cfg.btnLink || '#consult';
-                if (cfg.btnLink && cfg.btnLink.startsWith('http')) {
+                const rawBtnLink = String(cfg.btnLink || '').trim();
+                const isHttpBtnLink = /^https?:\/\//i.test(rawBtnLink);
+                const isSafeBtnLink = isHttpBtnLink || rawBtnLink === '' || rawBtnLink.startsWith('#') || rawBtnLink.startsWith('/');
+                btnEl.href = isSafeBtnLink ? (rawBtnLink || '#consult') : '#consult';
+                if (isHttpBtnLink) {
                     btnEl.target = '_blank';
+                    btnEl.rel = 'noopener noreferrer';
                 } else {
                     btnEl.removeAttribute('target');
+                    btnEl.removeAttribute('rel');
                 }
             }
 
@@ -5028,7 +5072,7 @@
                 return `
                     <article class="group flex flex-col">
                         <!-- 1:1 정사각형 썸네일 카드 -->
-                        <div onclick="openFieldLogDetailModal('${escapeHtml(item.id)}')" class="relative w-full aspect-square rounded-2xl overflow-hidden bg-[#F8F3EF] border border-rose-light/60 shadow-sm group-hover:shadow-xl transition-all cursor-pointer flex items-center justify-center">
+                        <div onclick="openFieldLogDetailModal('${escapeJsAttr(item.id)}')" class="relative w-full aspect-square rounded-2xl overflow-hidden bg-[#F8F3EF] border border-rose-light/60 shadow-sm group-hover:shadow-xl transition-all cursor-pointer flex items-center justify-center">
                             ${isOriginal ? `
                                 <img src="${escapeHtml(item.img)}" alt="" aria-hidden="true" loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-cover blur-2xl opacity-30 scale-110 pointer-events-none">
                             ` : ''}
@@ -5051,10 +5095,10 @@
 
                             ${isAdmin ? `
                                 <div onclick="event.stopPropagation()" class="absolute top-2.5 right-2.5 z-20 flex gap-1.5">
-                                    <button type="button" onclick="openFieldLogAdminModal('${escapeHtml(item.id)}')" class="px-2.5 py-1 rounded-lg bg-charcoal/85 hover:bg-rose-dark text-white text-[11px] font-bold shadow transition-colors">
+                                    <button type="button" onclick="openFieldLogAdminModal('${escapeJsAttr(item.id)}')" class="px-2.5 py-1 rounded-lg bg-charcoal/85 hover:bg-rose-dark text-white text-[11px] font-bold shadow transition-colors">
                                         수정
                                     </button>
-                                    <button type="button" onclick="deleteFieldLogItem('${escapeHtml(item.id)}')" class="px-2.5 py-1 rounded-lg bg-red-600/90 hover:bg-red-700 text-white text-[11px] font-bold shadow transition-colors">
+                                    <button type="button" onclick="deleteFieldLogItem('${escapeJsAttr(item.id)}')" class="px-2.5 py-1 rounded-lg bg-red-600/90 hover:bg-red-700 text-white text-[11px] font-bold shadow transition-colors">
                                         삭제
                                     </button>
                                 </div>
@@ -5062,7 +5106,7 @@
                         </div>
 
                         <!-- 썸네일 하단 제목 & 날짜 (첨부 이미지 스타일) -->
-                        <div onclick="openFieldLogDetailModal('${escapeHtml(item.id)}')" class="pt-3.5 px-1 cursor-pointer flex-1 flex flex-col justify-between">
+                        <div onclick="openFieldLogDetailModal('${escapeJsAttr(item.id)}')" class="pt-3.5 px-1 cursor-pointer flex-1 flex flex-col justify-between">
                             <h3 class="text-[13px] sm:text-[16px] font-bold text-charcoal group-hover:text-rose-dark transition-colors leading-snug line-clamp-2">
                                 ${escapeHtml(item.title)}
                             </h3>
@@ -5107,7 +5151,8 @@
             document.getElementById('fld-detail-date').textContent = item.date || '';
             document.getElementById('fld-detail-title').textContent = item.title || '';
             document.getElementById('fld-detail-summary').textContent = item.summary || '메리담 공식 네이버 블로그에서 상세한 현장 사진과 후기를 확인하실 수 있습니다.';
-            document.getElementById('fld-detail-blog-btn').href = item.blogUrl || 'https://blog.naver.com/merrydam2026';
+            const safeBlogUrl = /^https?:\/\//i.test(String(item.blogUrl || '')) ? String(item.blogUrl) : 'https://blog.naver.com/merrydam2026';
+            document.getElementById('fld-detail-blog-btn').href = safeBlogUrl;
 
             document.getElementById('field-log-detail-modal').classList.remove('hidden');
         }
@@ -6197,7 +6242,7 @@
                 date: todayStr,
                 title: `[상담신청] ${hall} (${date}) ${pkg} 예약 및 가능여부 문의합니다.`,
                 content: `• 성함: ${name}\n• 연락처: ${phone}\n• 예식일시: ${date}\n• 웨딩홀: ${hall}\n• 희망패키지: ${pkg}\n• 희망이벤트: ${promo}\n• 추가문의: ${memo}`,
-                password: pw,
+                ...buildPostPasswordFields(pw),
                 status: "답변대기",
                 reply: ""
             };
@@ -6415,7 +6460,7 @@
                 return `
                     <div class="transition-colors hover:bg-blush/20">
                         <!-- 게시글 요약 행 (비인가 사용자에게는 제목/마스킹성함/날짜/상태만 노출) -->
-                        <div onclick="handlePostClick('${escapeHtml(docKey)}')" class="px-4 sm:px-6 py-4 grid grid-cols-1 md:grid-cols-12 gap-2 items-center cursor-pointer">
+                        <div onclick="handlePostClick('${escapeJsAttr(docKey)}')" class="px-4 sm:px-6 py-4 grid grid-cols-1 md:grid-cols-12 gap-2 items-center cursor-pointer">
                             <div class="hidden md:block md:col-span-1 text-center text-xs font-extrabold text-charcoal/80">
                                 ${displayNo}
                             </div>
@@ -6451,7 +6496,7 @@
                                         <textarea id="cust-edit-content-${escapeHtml(docKey)}" rows="4" class="w-full p-3 rounded-xl bg-cream border border-rose-light text-xs sm:text-sm text-charcoal focus:outline-none focus:border-rose">${escapeHtml(post.content)}</textarea>
                                         <div class="flex justify-end gap-2">
                                             <button onclick="cancelCustomerPostEdit()" class="px-3.5 py-1.5 rounded-lg bg-beige text-charcoal text-xs font-bold">취소</button>
-                                            <button onclick="saveCustomerPostEdit('${escapeHtml(docKey)}')" class="px-4 py-1.5 rounded-lg bg-rose-dark text-white text-xs font-bold shadow">수정 완료</button>
+                                            <button onclick="saveCustomerPostEdit('${escapeJsAttr(docKey)}')" class="px-4 py-1.5 rounded-lg bg-rose-dark text-white text-xs font-bold shadow">수정 완료</button>
                                         </div>
                                     </div>
                                 ` : `
@@ -6461,11 +6506,11 @@
                                             <span class="text-[11px] text-emerald-700 font-bold"><i class="fa-solid fa-shield-check mr-1"></i>비밀글 보호 중 (본인 확인됨)</span>
                                             <div class="flex items-center gap-2">
                                                 ${!isAdmin ? `
-                                                    <button onclick="lockPostAgain('${escapeHtml(docKey)}')" class="text-xs font-bold text-charcoal/80 hover:text-charcoal bg-beige hover:bg-rose-light/40 px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1">
+                                                    <button onclick="lockPostAgain('${escapeJsAttr(docKey)}')" class="text-xs font-bold text-charcoal/80 hover:text-charcoal bg-beige hover:bg-rose-light/40 px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1">
                                                         <i class="fa-solid fa-lock"></i> 비밀글 잠그기
                                                     </button>
                                                 ` : ''}
-                                                <button onclick="startCustomerPostEdit('${escapeHtml(docKey)}')" class="text-xs font-bold text-rose-dark hover:text-charcoal bg-blush/70 hover:bg-blush px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5">
+                                                <button onclick="startCustomerPostEdit('${escapeJsAttr(docKey)}')" class="text-xs font-bold text-rose-dark hover:text-charcoal bg-blush/70 hover:bg-blush px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5">
                                                     <i class="fa-solid fa-pen-to-square"></i> 내 문의글 수정하기
                                                 </button>
                                             </div>
@@ -6488,7 +6533,7 @@
                                                 <textarea id="admin-reply-textarea-${escapeHtml(docKey)}" rows="3" class="w-full p-3 rounded-xl bg-white border border-rose text-xs sm:text-sm text-charcoal focus:outline-none">${escapeHtml(post.reply)}</textarea>
                                                 <div class="flex justify-end gap-2">
                                                     <button onclick="cancelAdminReply()" class="px-3.5 py-1.5 rounded-lg bg-beige text-charcoal text-xs font-bold">취소</button>
-                                                    <button onclick="saveAdminReply('${escapeHtml(docKey)}')" class="px-4 py-1.5 rounded-lg bg-rose-dark text-white text-xs font-bold shadow">답변 저장하기</button>
+                                                    <button onclick="saveAdminReply('${escapeJsAttr(docKey)}')" class="px-4 py-1.5 rounded-lg bg-rose-dark text-white text-xs font-bold shadow">답변 저장하기</button>
                                                 </div>
                                             </div>
                                         ` : `
@@ -6501,12 +6546,12 @@
 
                                 ${isAdmin ? `
                                     <div class="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-rose text-xs">
-                                        <span class="text-charcoal font-semibold">🔑 고객이 설정한 비밀번호: <b class="text-rose-dark">${escapeHtml(post.password)}</b></span>
+                                        <span class="text-charcoal font-semibold">🔑 고객 비밀번호: <b class="text-rose-dark">${post.passwordHash ? '설정됨(해시 보호)' : (post.password ? '구버전(평문 저장됨 · 비공개)' : '미설정')}</b></span>
                                         <div class="flex gap-2">
-                                            <button onclick="startAdminReplyEdit('${escapeHtml(docKey)}')" class="bg-charcoal text-white px-3.5 py-1.5 rounded-lg font-bold hover:bg-rose-dark transition-colors">
+                                            <button onclick="startAdminReplyEdit('${escapeJsAttr(docKey)}')" class="bg-charcoal text-white px-3.5 py-1.5 rounded-lg font-bold hover:bg-rose-dark transition-colors">
                                                 <i class="fa-solid fa-pen mr-1"></i>답글 작성/수정
                                             </button>
-                                            <button onclick="adminDeletePost('${escapeHtml(docKey)}')" class="bg-red-600 text-white px-3.5 py-1.5 rounded-lg font-bold hover:bg-red-700 transition-colors">
+                                            <button onclick="adminDeletePost('${escapeJsAttr(docKey)}')" class="bg-red-600 text-white px-3.5 py-1.5 rounded-lg font-bold hover:bg-red-700 transition-colors">
                                                 <i class="fa-solid fa-trash mr-1"></i>게시글 삭제
                                             </button>
                                         </div>
@@ -6614,13 +6659,50 @@
             document.getElementById('modal-pw-input').value = '';
         }
 
+        /* 비밀글 비밀번호 해시 저장(하위호환)
+           - 신규 글: 솔트 + SHA-256 해시(passwordHash·passwordSalt)만 저장 (평문 password 미저장)
+           - 기존 글: password 필드만 있으면 기존 평문 비교를 그대로 유지 */
+        function generatePostPasswordSalt() {
+            try {
+                const bytes = new Uint8Array(16);
+                if (window.crypto && window.crypto.getRandomValues) {
+                    window.crypto.getRandomValues(bytes);
+                } else {
+                    for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+                }
+                return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+            } catch (e) {
+                return 's' + Date.now().toString(16) + Math.floor(Math.random() * 65536).toString(16);
+            }
+        }
+        function hashPostPassword(pw, salt) {
+            return sha256HexSync('merrydam-post|' + String(salt || '') + '|' + String(pw == null ? '' : pw));
+        }
+        function buildPostPasswordFields(pw) {
+            const salt = generatePostPasswordSalt();
+            return { passwordSalt: salt, passwordHash: hashPostPassword(pw, salt) };
+        }
+        function verifyPostPasswordValue(post, inputPw) {
+            if (!post) return false;
+            const raw = String(inputPw == null ? '' : inputPw).trim();
+            if (!raw) return false;
+            if (post.passwordHash) {
+                const salt = (post.passwordSalt == null) ? '' : String(post.passwordSalt);
+                return hashPostPassword(raw, salt) === String(post.passwordHash);
+            }
+            if (typeof post.password === 'undefined' || post.password === null) return false;
+            return raw === String(post.password);
+        }
+        window.verifyPostPasswordValue = verifyPostPasswordValue;
+        window.buildPostPasswordFields = buildPostPasswordFields;
+
         function verifyPostPassword(e) {
             e.preventDefault();
             const inputPw = document.getElementById('modal-pw-input').value.trim();
             const post = findPostByKey(targetPostDocIdForPw);
             if (!post) return;
 
-            if (inputPw === String(post.password) || checkSecretMatch(inputPw)) {
+            if (verifyPostPasswordValue(post, inputPw) || checkSecretMatch(inputPw)) {
                 sessionUnlockedIds.add(post.docId || String(post.id));
                 closePwModal();
                 renderQnaBoard();
@@ -6672,7 +6754,7 @@
                 date: todayStr,
                 title: title,
                 content: content,
-                password: pw,
+                ...buildPostPasswordFields(pw),
                 status: "답변대기",
                 reply: ""
             };
