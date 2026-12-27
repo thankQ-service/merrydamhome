@@ -2693,7 +2693,7 @@
     <!-- 초기 화면 렌더가 끝난 뒤 유휴 시간에 Firebase SDK를 동적으로 불러와 초기 구동·네트워크 경합을 줄임 -->
     <script type="module">
         const FB_BASE = "https://www.gstatic.com/firebasejs/11.6.1/";
-        let initializeApp, getAuth, signInAnonymously, getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot;
+        let initializeApp, getAuth, signInAnonymously, getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, getDocs, getDoc, query, orderBy, limit;
         let app = null, auth = null, db = null, analytics = null;
         let currentUser = null;
 
@@ -2716,6 +2716,11 @@
                 setDoc = fsMod.setDoc;
                 deleteDoc = fsMod.deleteDoc;
                 onSnapshot = fsMod.onSnapshot;
+                getDocs = fsMod.getDocs;
+                getDoc = fsMod.getDoc;
+                query = fsMod.query;
+                orderBy = fsMod.orderBy;
+                limit = fsMod.limit;
                 app = initializeApp(firebaseConfig);
                 auth = getAuth(app);
                 db = getFirestore(app);
@@ -2725,6 +2730,19 @@
                 throw err;
             });
             return _firebaseReadyPromise;
+        }
+
+        // 1회성 getDocs 결과를 기존 onSnapshot 핸들러가 그대로 이해할 수 있는 스냅샷 형태로 감싼다 (읽기 최적화)
+        function oneTimeSnapshot(qs) {
+            const docs = [];
+            qs.forEach((d) => docs.push(d));
+            return {
+                size: docs.length,
+                docs: docs,
+                metadata: { fromCache: false },
+                forEach: (fn) => { docs.forEach((d) => fn(d)); },
+                docChanges: () => docs.map((d) => ({ type: 'added', doc: d }))
+            };
         }
 
         // 부정클릭 감시가 첫 클라우드 보안 로그 스냅샷을 참고할 수 있도록 준비 신호를 제공
@@ -2848,8 +2866,9 @@
             });
 
             // 1. 실시간 문의게시판 클라우드 동기화 (비밀글 잠금 상태 절대 공유 안 됨, 최신 수정 기준 병합)
+            // [읽기 최적화] 문의게시판은 초기 1회만 조회한다 (실시간 리스너 제거 — 저장/삭제는 이 기기에서 즉시 반영, 다른 기기는 새로고침 시 반영)
             const qnaColRef = collection(db, 'artifacts', appId, 'public', 'data', 'qnaPosts');
-            onSnapshot(qnaColRef, (snapshot) => {
+            getDocs(qnaColRef).then((qs) => oneTimeSnapshot(qs)).then((snapshot) => {
                 let changed = false;
                 const deletedSet = window.getDeletedQnaIds ? window.getDeletedQnaIds() : new Set();
 
@@ -2909,138 +2928,18 @@
                         console.warn("Local QnA backfill skipped:", e);
                     }
                 }
-            }, (error) => {
+            }).catch((error) => {
                 console.warn("Firestore QnA Sync Notice:", error);
             });
 
             // 2. 실시간 고객 후기 클라우드 동기화 (후기 1건 = 문서 1건 → 용량 제한 없음)
             //    · Firestore를 단일 진실 원본으로 삼는다 (로컬 캐시가 지운 후기를 되살리지 않도록)
             //    · 삭제는 reviewsDeleted(삭제기록) 컬렉션에 남겨 모든 기기에서 영구 반영한다
-            const revColRef = collection(db, 'artifacts', appId, 'public', 'data', 'reviewsList');
-            onSnapshot(revColRef, (snapshot) => {
-                const deletedRevSet = window.getDeletedReviewIds ? window.getDeletedReviewIds() : new Set();
-                const isServerSnapshot = snapshot.metadata && !snapshot.metadata.fromCache;
-
-                // (a) 최초 서버 스냅샷: 클라우드 목록으로 화면을 통째로 교체 (삭제된 후기 부활 차단)
-                if (!window.__reviewsServerSyncDone && isServerSnapshot) {
-                    window.__reviewsServerSyncDone = true;
-                    const cloudList = [];
-                    snapshot.forEach((d) => {
-                        const dd = d.data();
-                        if (!dd) return;
-                        const key = String((typeof dd.id !== 'undefined' && dd.id !== null) ? dd.id : d.id);
-                        if (deletedRevSet.has(key)) return;
-                        cloudList.push({ ...dd, id: (typeof dd.id !== 'undefined' && dd.id !== null) ? dd.id : d.id });
-                    });
-                    const pendingAll = (window.getPendingReviews ? window.getPendingReviews() : [])
-                        .filter((r) => r && r.id !== undefined && r.id !== null && !deletedRevSet.has(String(r.id)));
-                    const merged = [];
-                    const pendingToUpload = [];
-                    cloudList.forEach((r) => {
-                        const p = pendingAll.find((x) => String(x.id) === String(r.id));
-                        if (p) {
-                            // 같은 후기에 내 대기본과 클라우드본이 모두 있으면 더 최신 것을 남긴다 (다른 기기 수정 덮어쓰기 방지)
-                            if ((Number(p.updatedAt) || 0) >= (Number(r.updatedAt) || 0)) {
-                                merged.push(p);
-                                pendingToUpload.push(p);
-                            } else {
-                                if (window.removePendingReview) window.removePendingReview(p.id);
-                                merged.push(r);
-                            }
-                        } else {
-                            merged.push(r);
-                        }
-                    });
-                    pendingAll.forEach((r) => {
-                        if (!merged.some((m) => String(m.id) === String(r.id))) {
-                            merged.push(r);
-                            pendingToUpload.push(r);
-                        }
-                    });
-                    if (window.sortReviews) window.sortReviews(merged);
-                    const list = window.reviewsList || [];
-                    list.length = 0;
-                    merged.forEach((r) => list.push(r));
-                    if (window.saveReviewsToLocal) window.saveReviewsToLocal();
-                    if (!(window.isReviewEditing && window.isReviewEditing())) window.renderReviews();
-                    // 아직 못 올라간 내가 쓴 후기는 재전송 (REST 우선, 실패 시 SDK)
-                    pendingToUpload.forEach((r) => {
-                        if (window.restSaveReviewDoc) {
-                            window.restSaveReviewDoc('reviewsList', r.id, r).then(() => {
-                                if (window.removePendingReview) window.removePendingReview(r.id);
-                            }).catch(() => {
-                                if (!window.syncReviewToCloud) return;
-                                window.syncReviewToCloud(r).then(() => {
-                                    if (window.removePendingReview) window.removePendingReview(r.id);
-                                }).catch(() => {});
-                            });
-                            return;
-                        }
-                        if (!window.syncReviewToCloud) return;
-                        window.syncReviewToCloud(r).then(() => {
-                            if (window.removePendingReview) window.removePendingReview(r.id);
-                        }).catch(() => {});
-                    });
-                    // 삭제 대기열이 남아 있으면 서버 스냅샷 이후 다시 시도
-                    if (window.flushPendingDeletedReviews) window.flushPendingDeletedReviews();
-                    return;
-                }
-
-                // (b) 이후 변경분만 증분 반영 (실시간 작성·수정·삭제)
-                let changed = false;
-                snapshot.docChanges().forEach((change) => {
-                    const docData = change.doc.data();
-                    const revKey = String(docData && docData.id !== undefined && docData.id !== null ? docData.id : change.doc.id);
-                    if (!revKey) return;
-
-                    const list = window.reviewsList || [];
-                    const idx = list.findIndex((r) => String(r.id) === revKey);
-
-                    // 삭제된 문서는 doc.data()가 undefined이므로 change.doc.id로 판별해 반드시 목록에서 제거
-                    if (change.type === 'removed') {
-                        if (idx > -1) {
-                            list.splice(idx, 1);
-                            changed = true;
-                        }
-                        return;
-                    }
-                    if (!docData || deletedRevSet.has(revKey)) return;
-                    const normalized = { ...docData, id: (docData.id !== undefined && docData.id !== null) ? docData.id : change.doc.id };
-
-                    if (idx > -1) {
-                        const existing = list[idx];
-                        if (!existing.updatedAt || !normalized.updatedAt || Number(normalized.updatedAt) >= Number(existing.updatedAt)) {
-                            list[idx] = { ...existing, ...normalized };
-                            changed = true;
-                        }
-                    } else {
-                        list.push(normalized);
-                        changed = true;
-                    }
-                });
-                if (changed) {
-                    if (window.sortReviews) window.sortReviews(window.reviewsList || []);
-                    if (window.saveReviewsToLocal) window.saveReviewsToLocal();
-                    if (!(window.isReviewEditing && window.isReviewEditing())) window.renderReviews();
-                }
-            }, (error) => {
-                console.warn("Firestore Reviews Sync Notice:", error);
-            });
+            // [읽기 최적화] 후기 목록은 페이지 로드 시 REST 초기 동기화(pullReviewsViaRest)가 1회 조회해 병합·렌더한다.
+            //   (SDK onSnapshot 전체 구독을 함께 돌리면 같은 컬렉션을 두 번 읽게 되어 제거. 작성·수정·삭제는 이 기기에서 즉시 반영, 다른 기기는 새로고침/온라인 복귀 시 반영)
 
             // 2-B. 후기 삭제기록(tombstone) 실시간 구독 → 어디서 지웠든 모든 기기에서 영구 삭제
-            const revDeletedColRef = collection(db, 'artifacts', appId, 'public', 'data', 'reviewsDeleted');
-            onSnapshot(revDeletedColRef, (snapshot) => {
-                const set = new Set();
-                snapshot.forEach((d) => {
-                    const dd = d.data() || {};
-                    const key = String((typeof dd.id !== 'undefined' && dd.id !== null) ? dd.id : d.id);
-                    set.add(key);
-                });
-                window.__cloudDeletedReviewIds = set;
-                if (window.applyReviewTombstones) window.applyReviewTombstones();
-            }, (error) => {
-                console.warn("Firestore Review Tombstone Notice:", error);
-            });
+            // [읽기 최적화] 후기 삭제기록(tombstone)도 pullReviewsViaRest가 REST로 1회 조회해 window.__cloudDeletedReviewIds에 반영한다.
 
             // 2-C. 기본 샘플 후기 1회성 시드 (meta 문서가 있으면 다시 심지 않는다 → 지운 샘플의 부활 방지)
             const revMetaRef = doc(db, 'artifacts', appId, 'public', 'data', 'reviewsMeta', 'state');
@@ -3066,30 +2965,9 @@
                 console.warn("Firestore Review Meta Notice:", error);
             });
 
-            // 3. 네이버 광고 부정클릭 & 해킹 방어 로그 실시간 동기화
-            const secColRef = collection(db, 'artifacts', appId, 'public', 'data', 'securityLogs');
-            onSnapshot(secColRef, (snapshot) => {
-                let changed = false;
-                snapshot.docChanges().forEach((change) => {
-                    const data = change.doc.data();
-                    if (!data || !data.id) return;
-                    const idx = window.securityLogs.findIndex(s => String(s.id) === String(data.id));
-                    if (change.type !== 'removed') {
-                        if (idx > -1) window.securityLogs[idx] = data;
-                        else window.securityLogs.unshift(data);
-                        changed = true;
-                    }
-                });
-                if (changed) {
-                    window.securityLogs.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-                    if (window.saveSecurityLogsCache) window.saveSecurityLogsCache();
-                    if (window.renderSecurityLogs) window.renderSecurityLogs();
-                }
-                markSecurityLogsReady();
-            }, (error) => {
-                console.warn("Firestore Security Sync Notice:", error);
-                markSecurityLogsReady();
-            });
+            // 3. [읽기 최적화] 보안/부정클릭 로그(securityLogs)는 일반 방문자가 전체 구독하지 않는다.
+            //    → 일반 방문자 조회 0건. 관리자 로그인 시 window.loadSecurityLogsForAdmin()이 최근 200건만 조회한다.
+            markSecurityLogsReady();
 
             // 4. 홈페이지 메인 공지 팝업 설정 실시간 클라우드 동기화 (문서 1건 → 항상 클라우드가 기준)
             const popupDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'siteConfig', 'mainPopup');
@@ -3150,23 +3028,12 @@
                 return true;
             }
 
-            onSnapshot(cardsColRef, (snapshot) => {
-                snapshot.docChanges().forEach((change) => {
-                    if (change.type === 'removed') {
-                        delete cloudCards[change.doc.id];
-                    } else {
-                        cloudCards[change.doc.id] = change.doc.data() || {};
-                    }
-                });
-                applyCloudCardsIfPossible();
-                if (snapshot.metadata && !snapshot.metadata.fromCache) scheduleServiceCardsBackfill();
-            }, (error) => {
-                console.warn("Firestore Service Cards Sync Notice:", error);
-            });
-
-            onSnapshot(cardsMetaRef, (docSnap) => {
-                if (docSnap.exists()) {
-                    const d = docSnap.data() || {};
+            // [읽기 최적화] 서비스 카드(6장)+메타 문서는 변경 빈도가 낮아 초기 1회만 조회한다.
+            //   (관리자 저장은 이 기기에서 즉시 반영되고, 다른 기기는 새로고침 시 반영)
+            Promise.all([getDocs(cardsColRef), getDoc(cardsMetaRef)]).then(([cardsSnap, metaSnap]) => {
+                cardsSnap.forEach((d) => { cloudCards[d.id] = d.data() || {}; });
+                if (metaSnap.exists()) {
+                    const d = metaSnap.data() || {};
                     if (Array.isArray(d.order)) cloudCardOrder = d.order;
                     if (d.updatedAt) cloudCardsMetaUpdatedAt = Number(d.updatedAt) || 0;
                     // 예전 형식(items 배열 1문서)으로 저장된 데이터가 있으면 1회 카드별 문서로 자동 이전
@@ -3178,16 +3045,16 @@
                                 .catch((err) => window.reportCloudSaveError('서비스 카드 이전', err));
                         }
                     }
-                    applyCloudCardsIfPossible();
                 }
-                if (docSnap.metadata && !docSnap.metadata.fromCache) scheduleServiceCardsBackfill();
-            }, (error) => {
-                console.warn("Firestore Service Cards Meta Sync Notice:", error);
+                applyCloudCardsIfPossible();
+                scheduleServiceCardsBackfill();
+            }).catch((error) => {
+                console.warn("Firestore Service Cards Sync Notice:", error);
             });
 
-            // 6. 메리담 축의대 현장 기록(fieldRecords) 실시간 클라우드 동기화 (기록 1건 = 문서 1건)
+            // 6. 메리담 축의대 현장 기록(fieldRecords) — [읽기 최적화] 초기 1회만 조회 (기록 1건 = 문서 1건)
             const fieldColRef = collection(db, 'artifacts', appId, 'public', 'data', 'fieldRecords');
-            onSnapshot(fieldColRef, (snapshot) => {
+            getDocs(fieldColRef).then((qs) => oneTimeSnapshot(qs)).then((snapshot) => {
                 let changed = false;
                 const deletedFieldSet = window.getDeletedFieldLogIds ? window.getDeletedFieldLogIds() : new Set();
                 const list = window.fieldLogs || [];
@@ -3248,7 +3115,7 @@
                         console.warn("Local field records backfill skipped:", e);
                     }
                 }
-            }, (error) => {
+            }).catch((error) => {
                 console.warn("Firestore Field Records Sync Notice:", error);
             });
             })().catch((err) => {
@@ -3406,6 +3273,49 @@
             await ensureFirebase();
             await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'siteConfig', 'mainPopup'), cfg, { merge: true });
             return true;
+        };
+
+        // [읽기 최적화] 관리자 로그인 성공 시에만 securityLogs를 최근 200건 한정으로 조회한다.
+        //   - 일반 방문자는 securityLogs를 전혀 읽지 않는다 (구독/조회 0건).
+        //   - orderBy('timestamp','desc')+limit(200)은 단일 필드 자동 인덱스로 동작한다.
+        //   - 필드 누락 등으로 실패하면 limit(200) 무정렬 조회로 안전 폴백하고, 그마저도 실패하면 로컬 캐시만 표시한다.
+        let _securityLogsAdminLoading = false;
+        let _securityLogsAdminLoadedAt = 0;
+        window.loadSecurityLogsForAdmin = async function(force) {
+            if (_securityLogsAdminLoading) return;
+            if (!force && Date.now() - _securityLogsAdminLoadedAt < 15000) return;
+            _securityLogsAdminLoading = true;
+            try {
+                await ensureFirebase();
+                const secColRef = collection(db, 'artifacts', appId, 'public', 'data', 'securityLogs');
+                let snap = null;
+                try {
+                    snap = await getDocs(query(secColRef, orderBy('timestamp', 'desc'), limit(200)));
+                } catch (qErr) {
+                    console.warn("Security logs ordered query fallback:", qErr);
+                    try { snap = await getDocs(query(secColRef, limit(200))); } catch (e2) {
+                        console.warn("Security logs admin load skipped:", e2);
+                    }
+                }
+                if (snap) {
+                    const merged = new Map();
+                    (window.securityLogs || []).forEach((l) => { if (l && l.id !== undefined && l.id !== null) merged.set(String(l.id), l); });
+                    snap.forEach((d) => {
+                        const dd = d.data() || {};
+                        const key = String((dd.id !== undefined && dd.id !== null) ? dd.id : d.id);
+                        if (key) merged.set(key, (dd.id !== undefined && dd.id !== null) ? dd : { ...dd, id: d.id });
+                    });
+                    const list = Array.from(merged.values()).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+                    window.securityLogs = list.slice(0, 200);
+                    _securityLogsAdminLoadedAt = Date.now();
+                    if (window.saveSecurityLogsCache) window.saveSecurityLogsCache();
+                    if (window.renderSecurityLogs) window.renderSecurityLogs();
+                }
+            } catch (e) {
+                console.warn("Security logs admin load skipped:", e);
+            } finally {
+                _securityLogsAdminLoading = false;
+            }
         };
 
         window.syncSecurityLogToCloud = async function(logItem) {
@@ -3931,18 +3841,21 @@
             const isReload = navigationType === 'reload';
             const adClickId = getAdClickId(ad.adParams);
 
-            // IP 조회와 Firestore 보안 로그 첫 스냅샷은 백그라운드에서만 기다린다(화면은 이미 표시됨)
+            // IP 조회는 백그라운드에서만 기다린다(화면은 이미 표시됨).
+            // [읽기 최적화] 일반 방문자는 클라우드 securityLogs를 읽지 않으므로, 이 기기 localStorage에 남은 방문 이력만으로 판별한다.
             try { if (window.startFirebaseSync) window.startFirebaseSync(); } catch (e) {}
             const ipPromise = fetchVisitorIp(2000).catch(() => visitorIp);
-            const cloudWait = (window.__securityLogsReady && typeof window.__securityLogsReady.then === 'function')
-                ? Promise.race([window.__securityLogsReady, new Promise((r) => setTimeout(r, 2000))])
-                : new Promise((r) => setTimeout(r, 0));
-            await Promise.all([ipPromise, cloudWait]);
+            await ipPromise;
             const measuredAt = Date.now();
 
-            // 이 기기의 로컬 방문 이력 + 클라우드에 쌓인 보안 로그를 합쳐 최근 1시간 동일 지문/IP 접속을 계산
+            // 이 기기의 로컬 방문 이력(merrydam_visit_history_v1) + 로컬 보안로그 캐시에 남은 방문 기록만으로 최근 1시간 동일 지문/IP 접속을 계산 (클라우드 읽기 0건)
             const localHistory = loadVisitHistory().filter((v) => v && typeof v.timestamp === 'number' && v.timestamp < now && (now - v.timestamp) < 48 * 3600 * 1000);
-            const cloudVisits = (window.securityLogs || []).filter((l) => {
+            let cachedLogArr = [];
+            try {
+                const parsed = JSON.parse(localStorage.getItem(SECURITY_LOG_CACHE_KEY) || '[]');
+                if (Array.isArray(parsed)) cachedLogArr = parsed;
+            } catch (e) { cachedLogArr = []; }
+            const cachedVisits = cachedLogArr.filter((l) => {
                 if (!l || typeof l.timestamp !== 'number' || l.timestamp >= now) return false;
                 const kind = l.eventKind || (/(방문|유입|의심)/.test(String(l.type || '')) ? 'visit' : '');
                 return kind === 'visit';
@@ -3956,11 +3869,10 @@
                 adClickId: l.adClickId || ''
             }));
             const localVisits = localHistory.map((v) => ({
-                timestamp: v.timestamp, fingerprint: v.fingerprint || '', ip: v.ip || '', ipHash: v.ipHash || '',
-                isAdTraffic: Boolean(v.isAdTraffic), isReload: v.isReload === true, adClickId: v.adClickId || ''
+                timestamp: v.timestamp, fingerprint: v.fingerprint || '', ip: v.ip || '', ipHash: v.ipHash || '', isAdTraffic: Boolean(v.isAdTraffic), isReload: v.isReload === true, adClickId: v.adClickId || ''
             }));
             const dedup = new Map();
-            [...cloudVisits, ...localVisits].forEach((v) => { dedup.set(String(v.timestamp) + '|' + String(v.fingerprint || ''), v); });
+            [...cachedVisits, ...localVisits].forEach((v) => { dedup.set(String(v.timestamp) + '|' + String(v.fingerprint || ''), v); });
             const priorVisits = Array.from(dedup.values()).sort((a, b) => a.timestamp - b.timestamp);
 
             const myIpHash = hashIpForLog(visitorIp);
@@ -4088,6 +4000,8 @@
         function openSecurityDashboardModal() {
             renderSecurityLogs();
             document.getElementById('security-dashboard-modal').classList.remove('hidden');
+            // [읽기 최적화] 관리자 대시보드를 열 때만 최근 200건을 새로 조회한다 (15초 쿨다운)
+            try { if (window.loadSecurityLogsForAdmin) window.loadSecurityLogsForAdmin(); } catch (e) {}
         }
 
         function closeSecurityDashboardModal() {
@@ -4327,6 +4241,7 @@
 
         function activateAdminMode() {
             isAdmin = true;
+            try { if (window.loadSecurityLogsForAdmin) window.loadSecurityLogsForAdmin(); } catch (e) {}
             adminCollapsedIds.clear();
             document.getElementById('admin-control-bar').classList.remove('hidden');
             const quickBtn = document.getElementById('popup-admin-quick-btn');
