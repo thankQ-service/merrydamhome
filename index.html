@@ -1121,6 +1121,171 @@
             #site-notice-popup .notice-cta,
             #site-notice-popup .notice-close-btn { transition: none !important; }
         }
+
+        /* =========================================================
+           8. 고객 후기 — 블로그·외부 후기 링크 미니멀 4열 그리드
+           (네이버 블로그 [공유] 목록 스타일: 얇은 다크 상단 라인 + 제목 + 날짜/출처/화살표)
+        ========================================================= */
+        .rv-head {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-bottom: 2.5rem;
+        }
+        @media (min-width: 640px) {
+            .rv-head { flex-direction: row; align-items: flex-end; margin-bottom: 3rem; }
+        }
+        .rv-head-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            align-self: flex-start;
+        }
+        @media (min-width: 640px) {
+            .rv-head-actions { align-self: auto; }
+        }
+        .rv-sub {
+            margin: 0.8rem 0 0;
+            font-size: 0.78rem;
+            line-height: 1.5;
+            color: rgba(44, 37, 35, 0.6);
+        }
+        @media (min-width: 640px) {
+            .rv-sub { font-size: 0.875rem; }
+        }
+        .rv-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            column-gap: 1.25rem;
+            row-gap: 1.9rem;
+        }
+        @media (min-width: 640px) {
+            .rv-grid { column-gap: 1.75rem; row-gap: 2.3rem; }
+        }
+        @media (min-width: 1024px) {
+            .rv-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 2rem; row-gap: 2.6rem; }
+        }
+        .rv-item { display: flex; flex-direction: column; min-width: 0; }
+        .rv-card {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-width: 0;
+            border-top: 2px solid #2C2523;
+            padding-top: 0.9rem;
+            text-decoration: none;
+            transition: border-color 0.2s ease;
+        }
+        a.rv-card:hover { border-top-color: #B86B6D; }
+        a.rv-card:focus-visible { outline: 2px solid #B86B6D; outline-offset: 6px; border-radius: 2px; }
+        .rv-title {
+            margin: 0;
+            font-size: 0.94rem;
+            line-height: 1.5;
+            font-weight: 700;
+            color: #2C2523;
+            letter-spacing: -0.01em;
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 3;
+            overflow: hidden;
+            overflow-wrap: anywhere;
+            word-break: keep-all;
+            min-height: 4.5em;
+            transition: color 0.2s ease;
+        }
+        @media (min-width: 1024px) {
+            .rv-title { font-size: 1rem; line-height: 1.52; min-height: 4.56em; }
+        }
+        a.rv-card:hover .rv-title { color: #B86B6D; }
+        .rv-memo {
+            margin: 0.45rem 0 0;
+            font-size: 0.75rem;
+            line-height: 1.45;
+            color: rgba(44, 37, 35, 0.55);
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 1;
+            overflow: hidden;
+            overflow-wrap: anywhere;
+            word-break: keep-all;
+        }
+        .rv-legacy-quote { -webkit-line-clamp: 2; color: rgba(44, 37, 35, 0.62); }
+        .rv-meta {
+            margin-top: auto;
+            padding-top: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-size: 0.7rem;
+            line-height: 1.2;
+            color: rgba(44, 37, 35, 0.55);
+            white-space: nowrap;
+            min-width: 0;
+        }
+        @media (min-width: 1024px) {
+            .rv-meta { font-size: 0.75rem; }
+        }
+        .rv-date { font-variant-numeric: tabular-nums; flex-shrink: 0; }
+        .rv-dot { color: rgba(44, 37, 35, 0.3); flex-shrink: 0; }
+        .rv-source { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+        @media (max-width: 639px) {
+            .rv-meta { font-size: 0.66rem; gap: 0.3rem; }
+            .rv-dot { display: none; }
+        }
+        .rv-arrow {
+            margin-left: auto;
+            font-size: 0.68rem;
+            color: rgba(44, 37, 35, 0.38);
+            flex-shrink: 0;
+            transition: color 0.2s ease, transform 0.2s ease;
+        }
+        a.rv-card:hover .rv-arrow { color: #B86B6D; transform: translate(1px, -1px); }
+        .rv-card-static .rv-arrow { opacity: 0.55; }
+        .rv-admin-row { display: flex; justify-content: flex-end; gap: 0.375rem; margin-top: 0.7rem; }
+        .rv-admin-btn {
+            padding: 0.32rem 0.62rem;
+            border-radius: 0.5rem;
+            border: 0;
+            font-size: 0.72rem;
+            font-weight: 700;
+            line-height: 1.2;
+            cursor: pointer;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+        .rv-admin-btn-edit { background: #F6EFEA; color: #2C2523; }
+        .rv-admin-btn-edit:hover { background: #B86B6D; color: #FFFFFF; }
+        .rv-admin-btn-del { background: #FEE2E2; color: #DC2626; }
+        .rv-admin-btn-del:hover { background: #DC2626; color: #FFFFFF; }
+        .rv-more-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            border: 1px solid rgba(44, 37, 35, 0.22);
+            border-radius: 9999px;
+            padding: 0.7rem 1.35rem;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #2C2523;
+            background: transparent;
+            cursor: pointer;
+            text-decoration: none;
+            transition: color 0.2s ease, border-color 0.2s ease;
+            white-space: nowrap;
+        }
+        .rv-more-btn:hover { color: #B86B6D; border-color: #B86B6D; }
+        .rv-empty { text-align: center; padding: 2.5rem 1rem 2.75rem; }
+        .rv-more-wrap { margin-top: 2.5rem; text-align: center; }
+        @media (min-width: 1024px) {
+            .rv-more-wrap { margin-top: 3rem; }
+        }
+        .rv-form-row { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+        @media (min-width: 640px) {
+            .rv-form-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        .rv-label { display: block; font-weight: 700; color: #2C2523; margin-bottom: 0.4rem; }
+        .rv-label .rv-opt { color: rgba(44, 37, 35, 0.5); font-weight: 600; }
     </style>
     <!-- Tailwind 유틸리티: CDN 런타임 대신 미리 컴파일한 정적 CSS (커스텀 팔레트 포함, 렌더 블로킹 제거) -->
     <link rel="stylesheet" href="tailwind.css">
@@ -2068,51 +2233,99 @@
         </div>
     </section>
 
-    <!-- 5. 실제 고객 후기 섹션 (본식후기남기기 CTA 버튼 포함) -->
+    <!-- 5. 실제 고객 후기 섹션 (관리자가 등록한 블로그·외부 후기 링크 4열 그리드) -->
     <section id="reviews" class="py-20 lg:py-28 bg-cream">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12">
+            <div class="rv-head">
                 <div>
                     <span class="inline-block bg-blush text-rose-dark text-xs font-bold px-4 py-1.5 rounded-full mb-3">
                         REAL CUSTOMER REVIEWS
                     </span>
-                    <h2 class="font-display text-2xl sm:text-4xl font-bold text-charcoal">
+                    <h2 class="font-display text-2xl sm:text-4xl font-bold text-charcoal leading-snug">
                         신랑·신부님과 혼주님이 극찬한<br>
-                        <span class="shimmer-text text-rose-dark">메리담 찐 이용 후기</span>
+                        <span class="shimmer-text text-rose-dark">메리담 찐 계약후기&amp;본식후기</span>
                     </h2>
+                    <p class="rv-sub">신랑·신부님이 직접 남겨 주신 블로그·카페 후기예요</p>
                 </div>
-                <button onclick="toggleReviewModal()" class="shimmer-btn self-start sm:self-auto bg-gradient-to-r from-rose-dark to-rose hover:from-charcoal hover:to-charcoal text-white text-sm font-bold px-6 py-3.5 rounded-full shadow-lg shadow-rose/20 transition-all flex items-center gap-2 whitespace-nowrap">
-                    <i class="fa-solid fa-pen-nib"></i>
-                    <span class="shimmer-text-light">본식후기남기기</span>
-                </button>
+                <div class="rv-head-actions">
+                    <a id="reviews-blog-more" href="https://m.blog.naver.com/merrydam2026" target="_blank" rel="noopener noreferrer" class="rv-more-btn">
+                        블로그 더보기
+                        <i class="fa-solid fa-arrow-up-right-from-square text-[11px]" aria-hidden="true"></i>
+                    </a>
+                    <button type="button" id="review-admin-add-btn" onclick="openReviewLinkForm()" class="hidden bg-charcoal hover:bg-rose-dark text-white text-sm font-bold px-5 py-3 rounded-full shadow-md transition-all items-center gap-2 whitespace-nowrap">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>후기 링크 추가</span>
+                    </button>
+                </div>
             </div>
 
-            <!-- 본식 후기 작성 폼 (토글) -->
+            <!-- 관리자 전용: 후기 링크 등록·수정 폼 (관리자 로그인 시 '후기 링크 추가' 버튼으로 열림) -->
             <div id="review-form-box" class="hidden mb-10 bg-white p-6 sm:p-8 rounded-3xl border-2 border-rose shadow-xl">
                 <div class="flex items-center justify-between mb-4 pb-3 border-b border-beige">
-                    <h3 class="font-display text-lg font-bold text-charcoal">✍️ 메리담 본식 · 계약 후기 등록하기</h3>
-                    <button onclick="toggleReviewModal()" class="text-charcoal/50 hover:text-charcoal"><i class="fa-solid fa-xmark text-lg"></i></button>
+                    <h3 id="review-form-title" class="font-display text-lg font-bold text-charcoal">🔗 후기 링크 등록</h3>
+                    <button type="button" onclick="closeReviewLinkForm()" class="text-charcoal/50 hover:text-charcoal" aria-label="닫기"><i class="fa-solid fa-xmark text-lg"></i></button>
                 </div>
-                <form onsubmit="submitNewReview(event)" class="grid sm:grid-cols-3 gap-4 text-xs sm:text-sm">
-                    <input type="text" id="rev-name" required placeholder="성함 (예: 김*연 신부님)" class="px-4 py-3 rounded-xl bg-cream border border-rose-light focus:outline-none focus:border-rose">
-                    <input type="text" id="rev-hall" required placeholder="웨딩홀 및 패키지 (예: 더채플앳청담 · 4인 2조)" class="px-4 py-3 rounded-xl bg-cream border border-rose-light focus:outline-none focus:border-rose">
-                    <select id="rev-channel" class="px-4 py-3 rounded-xl bg-cream border border-rose-light focus:outline-none focus:border-rose font-semibold">
-                        <option value="본식후기 · 홈페이지">본식후기 · 홈페이지</option>
-                        <option value="본식후기 · 네이버 블로그">본식후기 · 네이버 블로그</option>
-                        <option value="본식후기 · 인스타그램">본식후기 · 인스타그램</option>
-                        <option value="계약후기 · 웨딩카페">계약후기 · 웨딩카페</option>
-                    </select>
-                    <textarea id="rev-content" rows="3" required placeholder="메리담과 함께하신 소중한 후기를 남겨주세요 :)" class="sm:col-span-3 px-4 py-3 rounded-xl bg-cream border border-rose-light focus:outline-none focus:border-rose"></textarea>
-                    <div class="sm:col-span-3 flex justify-end gap-2">
-                        <button type="button" onclick="toggleReviewModal()" class="px-5 py-2.5 rounded-xl bg-beige text-charcoal font-bold">취소</button>
-                        <button type="submit" class="px-6 py-2.5 rounded-xl bg-rose-dark text-white font-bold shadow">후기 등록 완료</button>
+                <form id="review-link-form" onsubmit="submitReviewLink(event)" class="text-xs sm:text-sm space-y-4">
+                    <div>
+                        <label for="rev-url" class="rv-label">후기 링크 URL <span class="text-rose-dark">*</span></label>
+                        <div class="flex gap-2">
+                            <input type="url" id="rev-url" required inputmode="url" autocomplete="off" oninput="onReviewUrlInput()" placeholder="https://blog.naver.com/merrydam2026/..." class="flex-1 min-w-0 px-4 py-3 rounded-xl bg-cream border border-rose-light focus:outline-none focus:border-rose">
+                            <button type="button" id="rev-fetch-info-btn" onclick="fetchReviewLinkInfo()" class="shrink-0 px-4 py-3 rounded-xl bg-beige hover:bg-rose hover:text-white text-charcoal font-bold transition-colors whitespace-nowrap">정보 불러오기</button>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="rev-title" class="rv-label">제목 <span class="text-rose-dark">*</span></label>
+                        <input type="text" id="rev-title" required maxlength="200" placeholder="[공유] W03. 축의대 대행 업체 '메리담' 계약 후기!" class="w-full px-4 py-3 rounded-xl bg-cream border border-rose-light focus:outline-none focus:border-rose">
+                    </div>
+                    <div class="rv-form-row">
+                        <div>
+                            <label for="rev-date" class="rv-label">작성일 <span class="rv-opt">(선택 · 비우면 오늘)</span></label>
+                            <input type="date" id="rev-date" class="w-full px-4 py-3 rounded-xl bg-cream border border-rose-light focus:outline-none focus:border-rose">
+                        </div>
+                        <div>
+                            <label for="rev-source" class="rv-label">출처 구분 <span class="rv-opt">(URL 입력 시 자동 선택)</span></label>
+                            <select id="rev-source" onchange="markReviewSourceManual()" class="w-full px-4 py-3 rounded-xl bg-cream border border-rose-light focus:outline-none focus:border-rose font-semibold">
+                                <option value="auto">자동 판별 (URL 도메인 기준)</option>
+                                <option value="네이버 블로그">네이버 블로그</option>
+                                <option value="네이버 카페">네이버 카페</option>
+                                <option value="인스타그램">인스타그램</option>
+                                <option value="티스토리">티스토리</option>
+                                <option value="웨딩카페">웨딩카페</option>
+                                <option value="본식 후기">본식 후기</option>
+                                <option value="계약 후기">계약 후기</option>
+                                <option value="외부 후기">외부 후기</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="rev-memo" class="rv-label">한줄 메모 <span class="rv-opt">(선택 · 카드에 짧게 표시)</span></label>
+                        <input type="text" id="rev-memo" maxlength="80" placeholder="예: 4층 신부대기실 · 4인 2조" class="w-full px-4 py-3 rounded-xl bg-cream border border-rose-light focus:outline-none focus:border-rose">
+                    </div>
+                    <div class="flex justify-end gap-2">
+                        <button type="button" onclick="closeReviewLinkForm()" class="px-5 py-2.5 rounded-xl bg-beige text-charcoal font-bold">취소</button>
+                        <button type="submit" id="rev-submit-btn" class="px-6 py-2.5 rounded-xl bg-rose-dark text-white font-bold shadow">후기 링크 저장</button>
                     </div>
                 </form>
             </div>
 
-            <!-- 후기 카드 그리드 -->
-            <div id="reviews-grid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-                <!-- JS renderReviews()에서 렌더링 -->
+            <!-- 후기 링크 그리드 (JS renderReviews()에서 렌더링 · PC 4열 / 모바일 2열) -->
+            <div id="reviews-grid" class="rv-grid">
+                <!-- JS 렌더링 -->
+            </div>
+
+            <!-- 등록된 후기가 0건일 때 안내 -->
+            <div id="reviews-empty" class="hidden rv-empty">
+                <p class="font-display text-base sm:text-lg font-bold text-charcoal mb-2">후기 링크를 준비 중이에요</p>
+                <p class="text-xs sm:text-sm text-charcoal/60 mb-5">신랑·신부님이 직접 남겨 주신 후기는 공식 블로그에서도 만나보실 수 있어요.</p>
+                <a href="https://m.blog.naver.com/merrydam2026" target="_blank" rel="noopener noreferrer" class="rv-more-btn">
+                    공식 블로그 보러가기
+                    <i class="fa-solid fa-arrow-up-right-from-square text-[11px]" aria-hidden="true"></i>
+                </a>
+            </div>
+
+            <!-- 12개 초과일 때만 노출되는 더 보기 토글 -->
+            <div id="reviews-more-wrap" class="hidden rv-more-wrap">
+                <button type="button" id="reviews-more-btn" onclick="toggleReviewsMore()" class="rv-more-btn">후기 더 보기</button>
             </div>
         </div>
     </section>
@@ -4251,10 +4464,15 @@
                 fieldAddBtn.classList.remove('hidden');
                 fieldAddBtn.classList.add('flex');
             }
+            const revAddBtn = document.getElementById('review-admin-add-btn');
+            if (revAddBtn) {
+                revAddBtn.classList.remove('hidden');
+                revAddBtn.classList.add('inline-flex');
+            }
             renderFieldLogs();
             renderReviews();
             renderQnaBoard();
-            showToast("👑 관리자 모드가 활성화되었습니다! (팝업·현장기록·서비스카드·후기 수정/삭제, 전 게시글 열람 가능)");
+            showToast("👑 관리자 모드가 활성화되었습니다! (팝업·현장기록·서비스카드·후기 링크 등록/수정/삭제, 전 게시글 열람 가능)");
         }
 
         function exitAdminMode() {
@@ -4263,8 +4481,7 @@
                 saveServiceCardsState(false);
             }
             isCustomMode = false;
-            editingReviewIdx = null;
-            editingReviewId = null;
+            try { if (typeof closeReviewLinkForm === 'function') closeReviewLinkForm(); } catch (e) { editingReviewLinkId = null; }
             editingReplyPostId = null;
             editingCustomerPostId = null;
             adminCollapsedIds.clear();
@@ -4277,6 +4494,11 @@
             if (fieldAddBtn) {
                 fieldAddBtn.classList.add('hidden');
                 fieldAddBtn.classList.remove('flex');
+            }
+            const revAddBtn = document.getElementById('review-admin-add-btn');
+            if (revAddBtn) {
+                revAddBtn.classList.add('hidden');
+                revAddBtn.classList.remove('inline-flex');
             }
             renderServiceCards();
             renderFieldLogs();
@@ -5357,56 +5579,78 @@
         const REVIEWS_PENDING_DELETED_KEY = 'merrydam_reviews_pending_deleted_v1';
         const REVIEWS_REST_BASE = "https://firestore.googleapis.com/v1/projects/merrydam/databases/(default)/documents/artifacts/merrydamhome/public/data";
 
-        const defaultReviewsList = [
-            {
-                id: 1,
-                name: "김*연 신부님",
-                hall: "서울 더채플앳청담 · 4인 2조",
-                channel: "본식후기 · 네이버 블로그",
-                content: "양가 친척분들께 축의대 부탁드리기 정말 죄송했는데 메리담 덕분에 사촌들도 전부 예식장에서 박수쳐주고 사진 찍을 수 있었어요! 특히 대표부부님이 직접 오셔서 신부대기실에서 스마트폰으로 실시간 축의금 들어오는 거 보니까 어머님이 너무 신기해하시고 든든해하셨습니다."
-            },
-            {
-                id: 2,
-                name: "박*훈 혼주님 (신랑 아버님)",
-                hall: "잠실 롯데호텔월드 · 4인 2조",
-                channel: "혼주 직접 후기",
-                content: "처음엔 가족이 해야지 왜 업체를 쓰냐고 아이들에게 말했었는데, 당일 대표부부 두 분과 팀원분들이 예식 90분 전부터 오셔서 화환 사진까지 찍어주시고 깍듯하게 인사하시는 모습에 감동했습니다. 실시간 스트리밍과 오차 없는 엑셀 정리본까지, 주변 혼주 친구들에게 무조건 추천하고 있습니다."
-            },
-            {
-                id: 3,
-                name: "이*서 신부님",
-                hall: "여의도 더파티움 · 2인 1조",
-                channel: "본식후기 · 인스타그램",
-                content: "하객이 예상보다 80명이나 더 와서 로비가 엄청 붐볐는데, 추가금 요구 일절 없이 끝까지 웃으시면서 식권이랑 봉투 번호 완벽하게 맞춰주셨어요. 예식 끝나자마자 받은 촬영 원본 영상이랑 엑셀 장부 덕분에 답례 연락도 하루 만에 끝냈습니다!"
-            },
-            {
-                id: 4,
-                name: "최*영 신랑님",
-                hall: "강남 아펠가모 · 4인 2조",
-                channel: "계약후기 · 웨딩카페",
-                content: "여러 업체 비교해봤는데 인원수 할증이나 영상 추가금 없는 정찰제는 메리담이 가장 깔끔했습니다. 문의하자마자 전자계약서 보내주시고, 얼리버드 1만원에 짝꿍 할인, 후기 할인까지 챙겨주셔서 가성비와 프리미엄 둘 다 잡았어요!"
-            },
-            {
-                id: 5,
-                name: "정*아 신부님",
-                hall: "수원 메리빌리아 · 4인 2조",
-                channel: "본식후기 · 네이버 블로그",
-                content: "대표부부님이 직접 현장을 챙겨주셔서 하객분들이 다들 신랑신부 회사 동료나 아나운서 지인인 줄 아셨대요ㅎㅎ 봉투 하나하나 교차 검증해서 밀봉 전달해주시고, 모바일 장부로 바로바로 조회가 되니 결혼 준비 중 가장 잘 쓴 돈 1위입니다!"
-            },
-            {
-                id: 6,
-                name: "한*민 신부님",
-                hall: "마포 아만티호텔 · 2인 1조",
-                channel: "본식후기 · 인스타그램",
-                content: "친척이 적어서 신부측만 2인 1조로 신청했는데, 신랑측 친척분들이 메리담 일하시는 거 보고 왜 우리 쪽은 안 불렀냐며 부러워하셨어요! 처음부터 끝까지 카메라로 녹화해주시고 영상 파일까지 보내주셔서 1000% 안심 그 자체였습니다."
-            }
-        ];
+        const REVIEWS_PAGE_SIZE = 12;
+        const REVIEWS_BLOG_URL = 'https://m.blog.naver.com/merrydam2026';
 
-        // 기본 샘플 후기에는 고정 정렬값을 부여한다 (기기마다 순서가 달라지지 않도록)
-        defaultReviewsList.forEach((r, i) => {
-            if (!r.createdAt) r.createdAt = 1700000000000 - i * 1000;
-        });
+        // 후기 목록은 관리자가 등록한 블로그·외부 후기 링크 문서만 클라우드에서 불러온다.
+        // (예전 자체 작성 샘플 텍스트 후기는 더 이상 기본값으로 심지 않는다 — url이 없는 레거시 문서는 renderReviews()에서 텍스트 카드로 하위호환 표시)
+        const defaultReviewsList = [];
         window.defaultReviewsList = defaultReviewsList;
+
+        let reviewsShowAll = false;
+        let editingReviewLinkId = null;
+        let reviewSourceManual = false;
+        window.isReviewEditing = function() { return editingReviewLinkId !== null; };
+
+        /* ---------- 후기 링크 검증·출처 판별·날짜 표기 헬퍼 ---------- */
+        // 외부 후기 링크는 http:// 또는 https:// 스킴만 허용 (javascript:·data: 등 차단)
+        function isSafeReviewUrl(raw) {
+            if (raw === null || typeof raw === 'undefined') return false;
+            const s = String(raw).trim();
+            if (!s || /[\u0000-\u0020\u007F]/.test(s)) return false;
+            try {
+                const u = new URL(s);
+                return (u.protocol === 'http:' || u.protocol === 'https:') && !!u.hostname;
+            } catch (e) {
+                return false;
+            }
+        }
+        window.isSafeReviewUrl = isSafeReviewUrl;
+
+        function sanitizeReviewUrl(raw) {
+            const s = String(raw || '').trim();
+            if (/^(javascript|data|vbscript|file):/i.test(s) || /<script|onerror=|onload=|eval\(/i.test(s)) {
+                try { recordSecurityEvent("해킹시도 차단(XSS)", "후기 링크에 허용되지 않는 URL 입력 시도 감지 및 차단", true); } catch (e) {}
+            }
+            return s;
+        }
+
+        // URL 도메인으로 출처를 자동 판별한다
+        function detectReviewSource(url) {
+            try {
+                const host = new URL(String(url)).hostname.toLowerCase();
+                if (host === 'blog.naver.com' || host === 'm.blog.naver.com' || host.endsWith('.blog.naver.com')) return '네이버 블로그';
+                if (host === 'cafe.naver.com' || host.endsWith('.cafe.naver.com')) return '네이버 카페';
+                if (host === 'instagram.com' || host.endsWith('.instagram.com') || host === 'instagr.am') return '인스타그램';
+                if (host === 'tistory.com' || host.endsWith('.tistory.com')) return '티스토리';
+                return '외부 후기';
+            } catch (e) {
+                return '외부 후기';
+            }
+        }
+        window.detectReviewSource = detectReviewSource;
+
+        function reviewDateSortValue(r) {
+            const d = r && typeof r.date === 'string' ? r.date.trim() : '';
+            const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d);
+            if (m) return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+            return Number(r && (r.createdAt || r.updatedAt || 0)) || 0;
+        }
+
+        function formatReviewDateLabel(r) {
+            const d = r && typeof r.date === 'string' ? r.date.trim() : '';
+            const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d);
+            if (m) return m[1] + '. ' + m[2] + '. ' + m[3] + '.';
+            const ts = Number(r && (r.createdAt || r.updatedAt || 0)) || 0;
+            if (ts > 0) {
+                const dt = new Date(ts);
+                const mm = String(dt.getMonth() + 1).padStart(2, '0');
+                const dd = String(dt.getDate()).padStart(2, '0');
+                return dt.getFullYear() + '. ' + mm + '. ' + dd + '.';
+            }
+            return '';
+        }
+        window.formatReviewDateLabel = formatReviewDateLabel;
 
         /* 삭제된 후기 ID = 이 기기 로컬 기록 + 클라우드 삭제기록(Firestore reviewsDeleted)의 합집합
            → 어느 기기에서 지웠든 모든 기기에서 다시 살아나지 않는다 */
@@ -5614,12 +5858,19 @@
             } catch (e) {}
             if (!list) list = JSON.parse(JSON.stringify(defaultReviewsList));
             const deleted = getDeletedReviewIds();
-            return list.filter((r) => r && !deleted.has(String(r.id)));
+            const filtered = list.filter((r) => r && !deleted.has(String(r.id)));
+            return sortReviews(filtered);
         }
 
+        // 작성일(date) 최신순 → 같은 날짜면 createdAt → id 순으로 정렬 (작성일을 비워 두면 오늘 날짜로 저장된다)
         function sortReviews(list) {
-            const key = (r) => Number(r && (r.createdAt || r.updatedAt || 0)) || 0;
-            list.sort((a, b) => key(b) - key(a));
+            list.sort((a, b) => {
+                const dv = reviewDateSortValue(b) - reviewDateSortValue(a);
+                if (dv !== 0) return dv;
+                const tv = (Number(b && (b.createdAt || 0)) || 0) - (Number(a && (a.createdAt || 0)) || 0);
+                if (tv !== 0) return tv;
+                return String((b && b.id) || '').localeCompare(String((a && a.id) || ''));
+            });
             return list;
         }
         window.sortReviews = sortReviews;
@@ -5655,99 +5906,275 @@
         }
         window.saveReviewsToLocal = saveReviewsToLocal;
 
-        let editingReviewIdx = null;
-        let editingReviewId = null;
-        window.isReviewEditing = function() { return editingReviewIdx !== null; };
-
         function renderReviews() {
             const grid = document.getElementById('reviews-grid');
             if (!grid) return;
-            grid.innerHTML = reviewsList.map((r, idx) => `
-                <div class="bg-white p-7 rounded-3xl border ${isAdmin ? 'border-rose shadow-md' : 'border-rose-light/60 shadow-sm hover:shadow-xl'} transition-all flex flex-col justify-between">
-                    <div>
-                        <div class="flex items-center justify-between mb-3">
-                            <div class="text-amber-400 text-xs flex gap-0.5">
-                                <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
-                            </div>
-                            <span class="text-[11px] font-bold bg-blush text-rose-dark px-2.5 py-1 rounded-full">${escapeHtml(r.channel)}</span>
-                        </div>
-                        ${editingReviewIdx === idx ? `
-                            <div class="space-y-2 mb-3">
-                                <input id="edit-rev-name-${idx}" value="${escapeHtml(r.name)}" class="w-full px-3 py-1.5 text-xs border border-rose rounded-lg bg-cream font-bold">
-                                <input id="edit-rev-hall-${idx}" value="${escapeHtml(r.hall)}" class="w-full px-3 py-1.5 text-xs border border-rose rounded-lg bg-cream">
-                                <textarea id="edit-rev-content-${idx}" rows="4" class="w-full px-3 py-2 text-xs border border-rose rounded-lg bg-cream">${escapeHtml(r.content)}</textarea>
-                                <div class="flex justify-end gap-1.5">
-                                    <button onclick="cancelEditReview()" class="px-3 py-1 bg-beige text-charcoal text-xs rounded-lg font-bold">취소</button>
-                                    <button type="button" onclick="saveEditReview(${idx})" class="px-3 py-1 bg-rose-dark text-white text-xs rounded-lg font-bold">저장</button>
-                                </div>
-                            </div>
-                        ` : `
-                            <p class="text-sm text-charcoal/90 leading-relaxed mb-5 whitespace-pre-line">"${escapeHtml(r.content)}"</p>
-                        `}
-                    </div>
-                    <div class="pt-4 border-t border-beige flex items-center justify-between">
-                        <div>
-                            <div class="font-bold text-charcoal text-sm">${escapeHtml(r.name)}</div>
-                            <div class="text-xs text-charcoal/70">${escapeHtml(r.hall)}</div>
-                        </div>
-                        <div class="flex items-center gap-1.5">
-                            ${isAdmin ? `
-                                <button type="button" onclick="startEditReview(${idx})" class="px-2.5 py-1 rounded-lg bg-beige hover:bg-rose hover:text-white text-charcoal text-xs font-bold transition-colors" title="후기 수정">
-                                    수정
-                                </button>
-                                <button type="button" data-review-id="${escapeHtml(String(r.id))}" onclick="deleteReview(${idx}, this)" class="px-2.5 py-1 rounded-lg bg-red-100 hover:bg-red-600 hover:text-white text-red-600 text-xs font-bold transition-colors" title="후기 삭제">
-                                    삭제
-                                </button>
-                            ` : `
-                                <div class="w-9 h-9 rounded-full bg-cream border border-rose-light flex items-center justify-center text-rose-dark text-xs font-bold">
-                                    인증
-                                </div>
-                            `}
-                        </div>
-                    </div>
-                </div>
-            `).join('');
-        }
+            const emptyBox = document.getElementById('reviews-empty');
+            const moreWrap = document.getElementById('reviews-more-wrap');
+            const moreBtn = document.getElementById('reviews-more-btn');
 
-        function startEditReview(idx) {
-            editingReviewIdx = idx;
-            editingReviewId = reviewsList[idx] ? String(reviewsList[idx].id) : null;
-            renderReviews();
-        }
-
-        function cancelEditReview() {
-            editingReviewIdx = null;
-            editingReviewId = null;
-            renderReviews();
-        }
-
-        function saveEditReview(idx) {
-            const inputIdx = (editingReviewIdx !== null) ? editingReviewIdx : idx;
-            const nameEl = document.getElementById(`edit-rev-name-${inputIdx}`);
-            const hallEl = document.getElementById(`edit-rev-hall-${inputIdx}`);
-            const contentEl = document.getElementById(`edit-rev-content-${inputIdx}`);
-            let targetIdx = idx;
-            if (editingReviewId !== null) {
-                const found = reviewsList.findIndex((r) => String(r.id) === editingReviewId);
-                if (found > -1) targetIdx = found;
-            }
-            const target = reviewsList[targetIdx];
-            if (!target || !nameEl || !hallEl || !contentEl) {
-                editingReviewIdx = null;
-                editingReviewId = null;
+            if (!reviewsList.length) {
+                grid.innerHTML = '';
+                grid.classList.add('hidden');
+                if (emptyBox) emptyBox.classList.remove('hidden');
+                if (moreWrap) moreWrap.classList.add('hidden');
                 return;
             }
-            target.name = sanitizeInput(nameEl.value);
-            target.hall = sanitizeInput(hallEl.value);
-            target.content = sanitizeInput(contentEl.value);
-            target.updatedAt = Date.now();
-            saveReviewsToLocal();
-            pushReviewToCloud(target, '고객 후기 수정');
-            editingReviewIdx = null;
-            editingReviewId = null;
-            renderReviews();
-            showToast("✅ 고객 후기가 수정되어 저장되었습니다.");
+            grid.classList.remove('hidden');
+            if (emptyBox) emptyBox.classList.add('hidden');
+
+            const total = reviewsList.length;
+            if (total > REVIEWS_PAGE_SIZE) {
+                if (moreWrap) moreWrap.classList.remove('hidden');
+                if (moreBtn) moreBtn.textContent = reviewsShowAll ? '후기 접기' : ('후기 더 보기 (' + total + '개)');
+            } else {
+                if (moreWrap) moreWrap.classList.add('hidden');
+                reviewsShowAll = false;
+            }
+
+            const visible = reviewsShowAll ? reviewsList : reviewsList.slice(0, REVIEWS_PAGE_SIZE);
+            grid.innerHTML = visible.map((r) => {
+                const idx = reviewsList.indexOf(r);
+                const idKey = String(r && r.id !== undefined && r.id !== null ? r.id : '');
+                const url = String((r && r.url) || '').trim();
+                const hasLink = isSafeReviewUrl(url);
+                const dateLabel = formatReviewDateLabel(r);
+                const sourceLabel = String((r && (r.source || r.channel)) || '').trim() || (hasLink ? detectReviewSource(url) : '고객 후기');
+                const memo = String((r && r.memo) || '').trim();
+
+                // 관리자 모드: 카드 하단에 수정/삭제 버튼 (링크 <a> 바깥에 두어 클릭 충돌 방지)
+                const adminRow = isAdmin ? `
+                    <div class="rv-admin-row">
+                        <button type="button" onclick="startEditReview(${idx})" class="rv-admin-btn rv-admin-btn-edit" title="후기 링크 수정">수정</button>
+                        <button type="button" data-review-id="${escapeHtml(idKey)}" onclick="deleteReview(${idx}, this)" class="rv-admin-btn rv-admin-btn-del" title="후기 삭제">삭제</button>
+                    </div>
+                ` : '';
+
+                if (hasLink) {
+                    const title = String((r && r.title) || '').trim() || '메리담 고객 후기 보기';
+                    return `
+                        <div class="rv-item" data-review-id="${escapeHtml(idKey)}">
+                            <a class="rv-card" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" title="새 탭에서 후기 보기">
+                                <h3 class="rv-title">${escapeHtml(title)}</h3>
+                                ${memo ? `<p class="rv-memo">${escapeHtml(memo)}</p>` : ''}
+                                <div class="rv-meta">
+                                    ${dateLabel ? `<span class="rv-date">${escapeHtml(dateLabel)}</span><span class="rv-dot">·</span>` : ''}
+                                    <span class="rv-source">${escapeHtml(sourceLabel)}</span>
+                                    <i class="fa-solid fa-arrow-up-right-from-square rv-arrow" aria-hidden="true"></i>
+                                </div>
+                            </a>
+                            ${adminRow}
+                        </div>
+                    `;
+                }
+
+                // 레거시 하위호환: url이 없는 예전 텍스트 후기 문서는 링크 이동 없이 텍스트 카드로 표시
+                const legacyTitle = String((r && r.title) || (r && r.name) || '고객 후기').trim();
+                const legacyQuote = String((r && r.content) || '').trim();
+                return `
+                    <div class="rv-item rv-item-legacy" data-review-id="${escapeHtml(idKey)}">
+                        <div class="rv-card rv-card-static">
+                            <h3 class="rv-title">${escapeHtml(legacyTitle)}</h3>
+                            ${legacyQuote ? `<p class="rv-memo rv-legacy-quote">"${escapeHtml(legacyQuote)}"</p>` : ''}
+                            <div class="rv-meta">
+                                ${dateLabel ? `<span class="rv-date">${escapeHtml(dateLabel)}</span><span class="rv-dot">·</span>` : ''}
+                                <span class="rv-source">${escapeHtml(sourceLabel)}</span>
+                                <i class="fa-solid fa-quote-left rv-arrow" aria-hidden="true"></i>
+                            </div>
+                        </div>
+                        ${adminRow}
+                    </div>
+                `;
+            }).join('');
         }
+
+        function toggleReviewsMore() {
+            reviewsShowAll = !reviewsShowAll;
+            renderReviews();
+        }
+        window.toggleReviewsMore = toggleReviewsMore;
+
+        /* ---------- 관리자 전용: 후기 링크 등록·수정 폼 ---------- */
+        function resetReviewLinkForm() {
+            const form = document.getElementById('review-link-form');
+            if (form) form.reset();
+            const dateEl = document.getElementById('rev-date');
+            if (dateEl) dateEl.value = '';
+            const sourceEl = document.getElementById('rev-source');
+            if (sourceEl) sourceEl.value = 'auto';
+            const submitBtn = document.getElementById('rev-submit-btn');
+            if (submitBtn) submitBtn.textContent = '후기 링크 저장';
+            const boxTitle = document.getElementById('review-form-title');
+            if (boxTitle) boxTitle.textContent = '🔗 후기 링크 등록';
+            reviewSourceManual = false;
+        }
+
+        function openReviewLinkForm() {
+            if (!isAdmin) return;
+            editingReviewLinkId = null;
+            resetReviewLinkForm();
+            const box = document.getElementById('review-form-box');
+            if (!box) return;
+            box.classList.remove('hidden');
+            const urlEl = document.getElementById('rev-url');
+            if (urlEl) urlEl.focus();
+            try { box.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+        }
+        window.openReviewLinkForm = openReviewLinkForm;
+
+        function closeReviewLinkForm() {
+            editingReviewLinkId = null;
+            const box = document.getElementById('review-form-box');
+            if (box) box.classList.add('hidden');
+            resetReviewLinkForm();
+        }
+        window.closeReviewLinkForm = closeReviewLinkForm;
+
+        function startEditReview(idx) {
+            if (!isAdmin) return;
+            const r = reviewsList[idx];
+            if (!r) return;
+            editingReviewLinkId = String(r.id);
+            resetReviewLinkForm();
+            const urlEl = document.getElementById('rev-url');
+            const titleEl = document.getElementById('rev-title');
+            const dateEl = document.getElementById('rev-date');
+            const sourceEl = document.getElementById('rev-source');
+            const memoEl = document.getElementById('rev-memo');
+            if (urlEl) urlEl.value = String(r.url || '');
+            if (titleEl) titleEl.value = String(r.title || r.name || r.content || '');
+            if (dateEl) dateEl.value = /^\d{4}-\d{2}-\d{2}$/.test(String(r.date || '')) ? r.date : '';
+            if (sourceEl) {
+                const known = Array.from(sourceEl.options).some((o) => o.value === (r.source || ''));
+                sourceEl.value = known ? r.source : 'auto';
+                reviewSourceManual = !!known;
+            }
+            if (memoEl) memoEl.value = String(r.memo || '');
+            const submitBtn = document.getElementById('rev-submit-btn');
+            if (submitBtn) submitBtn.textContent = '수정 완료';
+            const boxTitle = document.getElementById('review-form-title');
+            if (boxTitle) boxTitle.textContent = '✏️ 후기 링크 수정';
+            const box = document.getElementById('review-form-box');
+            if (box) {
+                box.classList.remove('hidden');
+                try { box.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+            }
+        }
+        window.startEditReview = startEditReview;
+
+        // URL 입력 시 도메인으로 출처 자동 선택 (사용자가 직접 고른 뒤에는 덮어쓰지 않는다)
+        function onReviewUrlInput() {
+            const urlEl = document.getElementById('rev-url');
+            const sourceEl = document.getElementById('rev-source');
+            if (!urlEl || !sourceEl || reviewSourceManual) return;
+            const val = urlEl.value.trim();
+            sourceEl.value = (val && isSafeReviewUrl(val)) ? detectReviewSource(val) : 'auto';
+        }
+        window.onReviewUrlInput = onReviewUrlInput;
+
+        function markReviewSourceManual() {
+            const sourceEl = document.getElementById('rev-source');
+            if (!sourceEl) return;
+            reviewSourceManual = sourceEl.value !== 'auto';
+            if (!reviewSourceManual) onReviewUrlInput();
+        }
+        window.markReviewSourceManual = markReviewSourceManual;
+
+        // '정보 불러오기' — 공개 oEmbed(noembed)로 제목을 시도하고, CORS·차단 시 안내 토스트
+        function fetchReviewLinkInfo() {
+            const urlEl = document.getElementById('rev-url');
+            const titleEl = document.getElementById('rev-title');
+            const btn = document.getElementById('rev-fetch-info-btn');
+            if (!urlEl) return;
+            const raw = sanitizeReviewUrl(urlEl.value);
+            if (!isSafeReviewUrl(raw)) {
+                showToast("❌ https://로 시작하는 후기 링크 주소를 먼저 입력해 주세요.");
+                urlEl.focus();
+                return;
+            }
+            urlEl.value = raw;
+            if (!reviewSourceManual) onReviewUrlInput();
+            if (btn) { btn.disabled = true; btn.textContent = '불러오는 중...'; }
+            const restore = () => { if (btn) { btn.disabled = false; btn.textContent = '정보 불러오기'; } };
+            const ctrl = ('AbortController' in window) ? new AbortController() : null;
+            const timer = setTimeout(function () { try { if (ctrl) ctrl.abort(); } catch (e) {} }, 4500);
+            fetch('https://noembed.com/embed?url=' + encodeURIComponent(raw), ctrl ? { signal: ctrl.signal } : undefined)
+                .then((res) => res.ok ? res.json() : Promise.reject(new Error('HTTP ' + res.status)))
+                .then((data) => {
+                    clearTimeout(timer);
+                    restore();
+                    const t = data && typeof data.title === 'string' ? data.title.trim() : '';
+                    if (t && t.length >= 2) {
+                        if (titleEl) titleEl.value = t.slice(0, 200);
+                        showToast("🔗 링크 제목을 불러왔어요. 내용이 맞는지 확인해 주세요.");
+                    } else {
+                        showToast("보안 정책상 자동 불러오기가 안 되는 링크예요. 제목만 복사해서 붙여 넣어 주세요");
+                    }
+                })
+                .catch(() => {
+                    clearTimeout(timer);
+                    restore();
+                    showToast("보안 정책상 자동 불러오기가 안 되는 링크예요. 제목만 복사해서 붙여 넣어 주세요");
+                });
+        }
+        window.fetchReviewLinkInfo = fetchReviewLinkInfo;
+
+        function submitReviewLink(e) {
+            if (e && e.preventDefault) e.preventDefault();
+            if (!isAdmin) return;
+            const urlEl = document.getElementById('rev-url');
+            const titleEl = document.getElementById('rev-title');
+            const dateEl = document.getElementById('rev-date');
+            const sourceEl = document.getElementById('rev-source');
+            const memoEl = document.getElementById('rev-memo');
+
+            const url = sanitizeReviewUrl(urlEl ? urlEl.value : '');
+            if (!isSafeReviewUrl(url)) {
+                showToast("❌ https://로 시작하는 후기 링크 주소만 등록할 수 있어요.");
+                if (urlEl) urlEl.focus();
+                return;
+            }
+            const title = sanitizeInput(titleEl ? titleEl.value : '');
+            if (!title) {
+                showToast("❌ 후기 카드에 표시할 제목을 입력해 주세요.");
+                if (titleEl) titleEl.focus();
+                return;
+            }
+            let dateVal = dateEl ? String(dateEl.value || '').trim() : '';
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(dateVal)) dateVal = getTodayDateStr();
+            const sourceVal = sourceEl ? String(sourceEl.value || 'auto') : 'auto';
+            const source = (sourceVal && sourceVal !== 'auto') ? sourceVal : detectReviewSource(url);
+            const memo = sanitizeInput(memoEl ? memoEl.value : '').slice(0, 80);
+
+            const now = Date.now();
+            let target = null;
+            const isEdit = editingReviewLinkId !== null;
+            if (isEdit) {
+                target = reviewsList.find((r) => String(r.id) === String(editingReviewLinkId)) || null;
+            }
+            const what = isEdit ? '고객 후기 수정' : '고객 후기 등록';
+            if (target) {
+                // 레거시 텍스트 후기를 링크 카드로 전환할 때는 새 링크 스키마로 정리한다
+                const converted = {
+                    id: String(target.id),
+                    url, title, source, date: dateVal, memo,
+                    createdAt: Number(target.createdAt) || now,
+                    updatedAt: now
+                };
+                Object.keys(target).forEach((k) => { delete target[k]; });
+                Object.assign(target, converted);
+            } else {
+                target = { id: String(now), url, title, source, date: dateVal, memo, createdAt: now, updatedAt: now };
+                reviewsList.push(target);
+            }
+            sortReviews(reviewsList);
+            saveReviewsToLocal();
+            pushReviewToCloud(target, what);
+            renderReviews();
+            closeReviewLinkForm();
+            showToast(isEdit ? "✅ 후기 링크가 수정되었습니다." : "✅ 후기 링크가 등록되었습니다.");
+        }
+        window.submitReviewLink = submitReviewLink;
 
         // 후기 1건을 클라우드에 올리고, 실패하면 대기열에 남겨 나중에 다시 올린다
         // 1차: Firestore REST(keepalive)로 즉시 기록 → SDK 로딩 전·페이지 이탈 직후에도 유실 방지
@@ -5780,6 +6207,9 @@
             }
             if (!target) return;
             const targetId = String(target.id);
+            if (editingReviewLinkId !== null && String(editingReviewLinkId) === targetId) {
+                closeReviewLinkForm();
+            }
             // 1) 이 기기 삭제 기록 2) 작성 대기열 정리 3) 삭제 대기열 등록 후 REST(keepalive)로 즉시 전송
             //    → 모바일에서 눌러도 reviewsList 문서 DELETE + reviewsDeleted 기록 PATCH가 바로 나가고,
             //      실패하면 대기열(merrydam_reviews_pending_deleted_v1)에 남아 다음 접속 때 자동 재시도된다.
@@ -5797,34 +6227,6 @@
             showToast("🗑️ 선택한 후기가 삭제되었습니다.");
         }
 
-        function toggleReviewModal() {
-            const box = document.getElementById('review-form-box');
-            box.classList.toggle('hidden');
-        }
-
-        function submitNewReview(e) {
-            e.preventDefault();
-            if (Date.now() - lastFormSubmitTime < 3000) {
-                showToast("⏳ 잠시 후 다시 등록하실 수 있습니다.");
-                return;
-            }
-            lastFormSubmitTime = Date.now();
-
-            const name = sanitizeInput(document.getElementById('rev-name').value);
-            const hall = sanitizeInput(document.getElementById('rev-hall').value);
-            const channel = sanitizeInput(document.getElementById('rev-channel').value);
-            const content = sanitizeInput(document.getElementById('rev-content').value);
-
-            const now = Date.now();
-            const newRev = { id: now, name, hall, channel, content, createdAt: now, updatedAt: now };
-            reviewsList.unshift(newRev);
-            saveReviewsToLocal();
-            pushReviewToCloud(newRev, '고객 후기 등록');
-            renderReviews();
-            e.target.reset();
-            toggleReviewModal();
-            showToast("💝 소중한 후기가 등록되었습니다! 후기 이벤트 혜택 대상자로 기록됩니다.");
-        }
         window.renderReviews = renderReviews;
 
         /* 다른 기기에서 작성·수정·삭제한 후기를 Firebase SDK 로딩 전에도 즉시 반영하는 REST 초기 동기화
